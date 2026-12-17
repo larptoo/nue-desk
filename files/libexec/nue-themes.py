@@ -181,14 +181,20 @@ def edged(rows):
 
 
 def xcursor(rows, hot_x, hot_y):
-    """an xcursor file with the drawing at each scale, pixels doubled or tripled."""
-    grid, images = edged(rows), []
+    """an xcursor file for one of nue's own drawings."""
+    grid = [[INK[pixel] for pixel in row] for row in edged(rows)]
+    return encode_xcursor(grid, hot_x + 1, hot_y + 1)
+
+
+def encode_xcursor(grid, hot_x, hot_y):
+    """encode an argb grid at the native size and at integer scales."""
+    images = []
     for scale in CURSOR_SCALES:
         width, height = len(grid[0]) * scale, len(grid) * scale
-        pixels = b"".join(struct.pack("<I", INK[grid[y // scale][x // scale]])
+        pixels = b"".join(struct.pack("<I", grid[y // scale][x // scale])
                           for y in range(height) for x in range(width))
         images.append((16 * scale, struct.pack("<9I", 36, 0xFFFD0002, 16 * scale, 1, width, height,
-                                               (hot_x + 1) * scale, (hot_y + 1) * scale, 0) + pixels))
+                                               hot_x * scale, hot_y * scale, 0) + pixels))
     start, body, toc = 16 + 12 * len(images), b"", b""
     for size, image in images:
         toc += struct.pack("<3I", 0xFFFD0002, size, start + len(body))
@@ -265,6 +271,15 @@ def use(name, themes, remember=False, frame=None):
 
 
 def main(args):
+    if args and args[0] == "import-win95":
+        if len(args) != 2:
+            raise ValueError("usage: nue-theme import-win95 PATH-TO-win-95-98.zip")
+        importer = run_path(str(Path(__file__).with_name("nue-cursor-import.py")))
+        target = cursor_dir().with_name("win95")
+        aliases = {name: shape[3] for name, shape in cursor_art().items()}
+        importer["install_win95"](Path(args[1]).expanduser(), target, aliases, encode_xcursor)
+        print("Installed win95. Choose it in settings → Cursor, then exit and reopen desk.")
+        return
     themes = catalog()
     if not args or args == ["list"]:
         print("\n".join(themes))

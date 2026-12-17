@@ -6,8 +6,7 @@ font, 1-bit cursors, six palettes and `fetch`, which answers as `fastfetch` and 
 
 ## install
 
-the repository is private, so sign in to github once with `gh auth login` (emerge dev-util/github-cli), or clone
-with a personal access token as the password. then, as your own account (not root):
+clone the public repository as your regular user:
 
 ```sh
 git clone https://github.com/larptoo/nue-desk
@@ -57,6 +56,19 @@ battery and wifi. drag a window to an edge or corner to snap it, or hold super w
 `desk update` pulls the newest version into the folder you cloned and runs the installer again. labwc and foot
 configs you never changed are updated too. ones you changed are kept.
 
+## cursor themes
+
+super+c → Cursor lists the Xcursor themes installed on your machine. For the optional Windows 95/98 set,
+import your own copy of `win-95-98.zip` as your regular user:
+
+```sh
+nue-theme import-win95 ~/Downloads/win-95-98.zip
+```
+
+Select `win95` in settings, then exit and restart `desk` to apply it to the compositor and new terminals.
+The import reads the ZIP locally and creates a theme in your user icon directory. The two cursors that
+invert the display in Windows use a black stroke with a white outline under Xcursor.
+
 ## what it leaves alone
 
 nue's firewall, boot, login, vm and inspection tools stay in nue. your bootloader, network and services are not
@@ -66,5 +78,4 @@ touched, apart from adding elogind to the boot runlevel when it is installed but
 
 by k1ily. the directory and desktop icons are from nautilus 1.0.6 and gnome-core 1.4.0.1 under the gpl version 2,
 with notices in `files/share/nue/period-icons`. the nue logo, font and cursors are nue's own.
-the default background is third-party artwork supplied by the owner, which is why this repository is private. do
-not make it public with that picture in it.
+the default background is third-party artwork supplied by the owner.

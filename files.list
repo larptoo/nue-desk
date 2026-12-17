@@ -10,6 +10,7 @@
 755 libexec/nue-clips.py
 755 libexec/nue-workbench.py
 755 libexec/nue-themes.py
+755 libexec/nue-cursor-import.py
 755 libexec/nue-preferences.py
 755 libexec/nue-monitor.py
 755 libexec/nue-projects.py
