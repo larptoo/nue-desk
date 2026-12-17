@@ -39,7 +39,7 @@ super+/ lists every key, read from your labwc config. the main ones:
 | super+enter, super+f, super+b | terminal, files, browser |
 | super+space | launcher |
 | super+v | clipboard history (kept in memory until you sign out) |
-| super+l | lock the screen. it also locks after ten idle minutes and before sleep |
+| super+l | lock the screen. it also locks after ten idle minutes and before sleep. no ring: caps lock and a wrong password show as words |
 | print, super+shift+s | screenshot of the screen or of an area, saved to ~/Pictures and copied |
 | super+arrows | snap to a half. two in a row make a quarter: super+left, then super+up |
 | super+alt+left/up/right, super+alt+down | thirds, and the middle of the screen |

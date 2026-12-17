@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """lock the screen with swaylock, drawn like a nue window. behind it the screen as it was, turned into big pixels
 and dimmed with a stipple, as early desktops greyed out what was behind a dialog. the pixels are too coarse to read,
-and the raw screenshot is deleted at once. the typing ring appears in the box only while a password is typed."""
+and the raw screenshot is deleted at once. there is no ring: caps lock and a wrong password show as words."""
 from datetime import datetime
 import getpass
 import os
@@ -125,15 +125,15 @@ def main():
     picture(colors, image, screen(run))
     hexes = {role: color.lstrip("#") for role, color in colors.items()}
     clear = "00000000"
+    # no ring: every part of swaylock's indicator is see-through, so only its words show in the box,
+    # "Caps Lock", "Verifying" or "Wrong", as plain text where the ring would be
     argv = ["swaylock", "--daemonize", "--image", str(image), "--scaling", "center", "--color", hexes["field"],
             "--ignore-empty-password", "--show-failed-attempts", "--hide-keyboard-layout", "--indicator-caps-lock",
-            "--font", "Nue Std", "--font-size", "12", "--indicator-radius", "58", "--indicator-thickness", "4",
-            "--line-color", clear, "--separator-color", clear, "--key-hl-color", hexes["ink"],
-            "--bs-hl-color", hexes["warm"], "--caps-lock-key-hl-color", hexes["warm"],
-            "--caps-lock-bs-hl-color", hexes["warm"]]
-    for state, ring in (("", "frame"), ("-ver", "selection"), ("-wrong", "warm"), ("-clear", "frame"),
-                        ("-caps-lock", "warm")):
-        argv += [f"--inside{state}-color", hexes["paper"], f"--ring{state}-color", hexes[ring],
+            "--font", "Nue Std", "--font-size", str(PX), "--indicator-radius", "40", "--indicator-thickness", "1"]
+    for part in ("line", "separator", "key-hl", "bs-hl", "caps-lock-key-hl", "caps-lock-bs-hl"):
+        argv += [f"--{part}-color", clear]
+    for state in ("", "-ver", "-wrong", "-clear", "-caps-lock"):
+        argv += [f"--inside{state}-color", clear, f"--ring{state}-color", clear, f"--line{state}-color", clear,
                  f"--text{state}-color", hexes["text"]]
     os.execvp("swaylock", argv)
 
