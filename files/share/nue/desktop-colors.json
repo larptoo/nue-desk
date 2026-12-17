@@ -6,7 +6,16 @@
     "amber": ["#000000", "#3a2400", "#ffaa00", "#ffd27a", "#7a4a00", "#1a0d00", "#ffaa00", "#1a0d00", "#1a0d00", "#ffaa00", "#1a0d00", "#ffaa00", "#ffaa00", "#6b3500", "#000000", "#ffaa00", "#ffdd77", "#cc8800", "#5a2d00", "#3d1f00"],
     "green": ["#000000", "#003a10", "#33ff66", "#aaffbb", "#007722", "#002208", "#33ff66", "#002208", "#002208", "#33ff66", "#002208", "#33ff66", "#33ff66", "#006b1f", "#000000", "#33ff66", "#ccffcc", "#22bb44", "#004d16", "#003310"],
     "night": ["#5555ff", "#3a3a8a", "#101028", "#3a3a6a", "#5555ff", "#e8e8ff", "#101028", "#e8e8ff", "#3333cc", "#ffffff", "#ffff55", "#101028", "#ffffff", "#8888ff", "#0000aa", "#ffffff", "#ffff55", "#ffaa55", "#ff77ff", "#ff7777"],
-    "lain": ["#1a0a2e", "#3a1a5e", "#0d0d1f", "#3a2a6a", "#8a4ae0", "#e0e0ff", "#0d0d1f", "#e0e0ff", "#5a2a8a", "#ffffff", "#00e5e5", "#0d0d1f", "#00e5e5", "#b07cff", "#0d0d1f", "#00e5e5", "#ff66ff", "#b07cff", "#ff66ff", "#00e5e5"]
+    "lain": ["#1a0a2e", "#3a1a5e", "#0d0d1f", "#3a2a6a", "#8a4ae0", "#e0e0ff", "#0d0d1f", "#e0e0ff", "#5a2a8a", "#ffffff", "#00e5e5", "#0d0d1f", "#00e5e5", "#b07cff", "#0d0d1f", "#00e5e5", "#ff66ff", "#b07cff", "#ff66ff", "#00e5e5"],
+    "scarlet": ["#b01010", "#d02020", "#fff0ea", "#ffffff", "#5a0000", "#2a0000", "#fff0ea", "#1a0000", "#8a0000", "#ffffff", "#8a0000", "#ffffff", "#ffffff", "#8a0000", "#1a0000", "#ffd0c8", "#ff6a5a", "#ffb347", "#a00000", "#6a1a8a"],
+    "sumi": ["#f2ece8", "#e8b4b0", "#ffffff", "#ffffff", "#000000", "#000000", "#ffffff", "#000000", "#c00000", "#ffffff", "#c00000", "#ffffff", "#000000", "#000000", "#c00000", "#ffffff", "#ffe680", "#ffe0e0", "#c00000", "#8a0000"],
+    "bloodmoon": ["#4a0a14", "#6a1424", "#1e0508", "#5a1a24", "#000000", "#ffd8d8", "#1e0508", "#ffe4e0", "#c0283c", "#ffffff", "#ffcc4a", "#1e0508", "#ffe4e0", "#ff6a7a", "#12020a", "#ffd8d8", "#ffcc4a", "#ff8a5a", "#ffcc4a", "#8ad8ff"],
+    "crescent": ["#1e3a3a", "#2e5050", "#e8ecd8", "#ffffff", "#1a2a2a", "#10282a", "#f2f2e0", "#10282a", "#2a5a5a", "#ffffff", "#2a5a5a", "#ffffff", "#f2f2d0", "#2a5a5a", "#10202a", "#e8ecd8", "#f0e08a", "#ffb070", "#3a2a6a", "#1a5a7a"],
+    "tengu": ["#8aa4c8", "#9ab4d4", "#dde6f2", "#ffffff", "#2a3040", "#101828", "#f0f4fa", "#101828", "#1e2433", "#e8eef8", "#1e2433", "#ffffff", "#101828", "#1e2433", "#1e2433", "#e8eef8", "#9ec8ff", "#ff8a6a", "#a02a2a", "#1a4a8a"],
+    "moonbat": ["#1a1020", "#3a2448", "#f6eef4", "#ffffff", "#2a1a30", "#1a1020", "#fbf6fa", "#1a1020", "#b01c3c", "#ffffff", "#6a3a8a", "#ffffff", "#ffc0c8", "#3a2448", "#0e0812", "#ffc0c8", "#e8a0ff", "#ff7a8a", "#b01c3c", "#5a2a8a"],
+    "playroom": ["#4a5468", "#5a6478", "#262b38", "#4a5266", "#12151c", "#e8e4d8", "#20242f", "#ece8dc", "#c03a5a", "#ffffff", "#6ad0ff", "#12151c", "#f4f0e4", "#b8c8ff", "#12151c", "#ece8dc", "#8affb0", "#ffb04a", "#ffe066", "#6ad0ff"],
+    "feather": ["#b4b8d8", "#c4c8e4", "#eceefa", "#ffffff", "#4a4e6a", "#1c1e30", "#f6f6fc", "#1c1e30", "#4a4e7a", "#ffffff", "#b03a5a", "#ffffff", "#1c1e30", "#4a4e7a", "#2a2c44", "#eceefa", "#ffb0c4", "#ffd27a", "#b03a5a", "#3a4aa0"],
+    "ruin": ["#0c0c0a", "#2a2820", "#f0ece2", "#ffffff", "#3a362a", "#1a1812", "#f6f3ec", "#1a1812", "#4a4a2a", "#ffffff", "#2f6a3a", "#ffffff", "#d8d0b8", "#3a362a", "#0c0c0a", "#e8e2d0", "#8ad870", "#e0b060", "#2f6a3a", "#5a4a1a"]
   },
   "notes": {
     "vga": "the original: white windows, blue text, a light blue desktop.",
@@ -14,7 +23,16 @@
     "amber": "an amber phosphor monitor: everything in shades of one color, from black to amber.",
     "green": "a green phosphor monitor, the same way as amber.",
     "night": "dark windows with light text. the desktop stays blue.",
-    "lain": "dark, in purple and cyan."
+    "lain": "dark, in purple and cyan.",
+    "scarlet": "a red sky and black ink, from the flying vampire picture.",
+    "sumi": "white paper, black brush and red, from the shrine maiden picture.",
+    "bloodmoon": "dark maroon under a red moon, with gold and crystal colors.",
+    "crescent": "a teal moon against pale storm light.",
+    "tengu": "a dusk blue sky with black wings and a red fan.",
+    "moonbat": "black night, a pink moon and purple bats, with white windows.",
+    "playroom": "a misty blue room lit by rainbow crystals.",
+    "feather": "soft lavender pencil and feathers, with a pink blush.",
+    "ruin": "black, with a stone wing and green eyes."
   },
   "terminal": {
     "vga": ["#000000", "#aa0000", "#00aa00", "#aa5500", "#0000aa", "#aa00aa", "#00aaaa", "#aaaaaa", "#555555", "#ff5555", "#55ff55", "#ffff55", "#5555ff", "#ff55ff", "#55ffff", "#ffffff"],
@@ -22,6 +40,15 @@
     "amber": ["#1a0d00", "#5a2d00", "#6b3a00", "#7a4500", "#3d1f00", "#4d2600", "#603000", "#b07000", "#2a1500", "#6b3800", "#7a4500", "#8a5000", "#4a2600", "#6b3500", "#6b3a00", "#fff0c0"],
     "green": ["#002208", "#004d16", "#005a1a", "#006622", "#003310", "#00401a", "#004d20", "#00aa33", "#00330d", "#006a20", "#007a28", "#008a30", "#004418", "#006b1f", "#006629", "#ddffe5"],
     "night": ["#555577", "#ff5555", "#55ff55", "#ffff55", "#7777ff", "#ff55ff", "#55ffff", "#e8e8ff", "#8888aa", "#ff8888", "#88ff88", "#ffff99", "#9999ff", "#8888ff", "#88ffff", "#ffffff"],
-    "lain": ["#4a4a6a", "#ff5577", "#55ffaa", "#ffdd55", "#8a6aff", "#ff66ff", "#00e5e5", "#e0e0ff", "#6a6a8a", "#ff88aa", "#88ffcc", "#ffee88", "#aa8aff", "#b07cff", "#66ffff", "#ffffff"]
+    "lain": ["#4a4a6a", "#ff5577", "#55ffaa", "#ffdd55", "#8a6aff", "#ff66ff", "#00e5e5", "#e0e0ff", "#6a6a8a", "#ff88aa", "#88ffcc", "#ffee88", "#aa8aff", "#b07cff", "#66ffff", "#ffffff"],
+    "scarlet": ["#000000", "#aa0000", "#007a00", "#8a5000", "#0000aa", "#8a008a", "#007a7a", "#8a8a8a", "#555555", "#d42a2a", "#2a9a2a", "#a87000", "#3a3aff", "#b02ab0", "#008a8a", "#ffffff"],
+    "sumi": ["#000000", "#aa0000", "#007a00", "#8a5000", "#0000aa", "#8a008a", "#007a7a", "#8a8a8a", "#555555", "#d42a2a", "#2a9a2a", "#a87000", "#3a3aff", "#b02ab0", "#008a8a", "#ffffff"],
+    "bloodmoon": ["#4a4a5a", "#ff5a6a", "#5aff9a", "#ffdd55", "#8a8aff", "#ff6aff", "#55e5e5", "#e8e4dc", "#6a6a7a", "#ff8a9a", "#8affc0", "#ffee88", "#aaaaff", "#ff9aff", "#88ffff", "#ffffff"],
+    "crescent": ["#000000", "#aa0000", "#007a00", "#8a5000", "#0000aa", "#8a008a", "#007a7a", "#8a8a8a", "#555555", "#d42a2a", "#2a9a2a", "#a87000", "#3a3aff", "#b02ab0", "#008a8a", "#ffffff"],
+    "tengu": ["#000000", "#aa0000", "#007a00", "#8a5000", "#0000aa", "#8a008a", "#007a7a", "#8a8a8a", "#555555", "#d42a2a", "#2a9a2a", "#a87000", "#3a3aff", "#b02ab0", "#008a8a", "#ffffff"],
+    "moonbat": ["#000000", "#aa0000", "#007a00", "#8a5000", "#0000aa", "#8a008a", "#007a7a", "#8a8a8a", "#555555", "#d42a2a", "#2a9a2a", "#a87000", "#3a3aff", "#b02ab0", "#008a8a", "#ffffff"],
+    "playroom": ["#4a4a5a", "#ff5a6a", "#5aff9a", "#ffdd55", "#8a8aff", "#ff6aff", "#55e5e5", "#e8e4dc", "#6a6a7a", "#ff8a9a", "#8affc0", "#ffee88", "#aaaaff", "#ff9aff", "#88ffff", "#ffffff"],
+    "feather": ["#000000", "#aa0000", "#007a00", "#8a5000", "#0000aa", "#8a008a", "#007a7a", "#8a8a8a", "#555555", "#d42a2a", "#2a9a2a", "#a87000", "#3a3aff", "#b02ab0", "#008a8a", "#ffffff"],
+    "ruin": ["#000000", "#aa0000", "#007a00", "#8a5000", "#0000aa", "#8a008a", "#007a7a", "#8a8a8a", "#555555", "#d42a2a", "#2a9a2a", "#a87000", "#3a3aff", "#b02ab0", "#008a8a", "#ffffff"]
   }
 }

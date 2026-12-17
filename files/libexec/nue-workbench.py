@@ -39,6 +39,7 @@ PROJECTS = run_path("/usr/local/libexec/nue-projects.py")
 RESULTS = run_path("/usr/local/libexec/nue-results.py")["Results"]
 DIRECTORIES = run_path("/usr/local/libexec/nue-directory.py")
 COLORWAYS = COLORS["catalog"]()
+WALLPAPERS = COLORS["WALLPAPERS"]
 TERMINAL_COLORS = json.loads(COLORS["DATA"].read_text(encoding="utf-8"))["terminal"]
 appearance_preferences = COLORS["settings"](COLORWAYS)
 colorway = appearance_preferences["colorway"]
@@ -1333,7 +1334,7 @@ def settings_window(app):
     def choose(key, value):
         try:
             if key == "colorway":
-                COLORS["use"](value, COLORWAYS, remember=True)
+                COLORS["use"](value, COLORWAYS, remember=True)   # a picture palette also sets its picture
             else:
                 store.set({key: value})
                 if key == "terminal_px":
@@ -1351,12 +1352,15 @@ def settings_window(app):
         name = static_text(title)
         name.set_name("field-label")
         place(name)
-        options = Gtk.Box(spacing=4)
+        # wraps onto more rows when there are many, so fifteen palettes fit the window
+        options = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=8,
+                              column_spacing=4, row_spacing=2, homogeneous=False)
         groups[key] = {}
         for value in values:
             control = button(str((labels or {}).get(value, value)), lambda k=key, v=value: choose(k, v))
             groups[key][value] = control
-            options.pack_start(control, False, False, 0)
+            options.add(control)
+            control.get_parent().set_can_focus(False)   # one tab stop per choice: the button, not its slot
         place(options, 1)
         rows[0] += 1
         return options
@@ -1375,6 +1379,8 @@ def settings_window(app):
         images.set_name("pictures")
         images.add_pixbuf_formats()
         chooser.add_filter(images)
+        if WALLPAPERS.is_dir():
+            chooser.set_current_folder(str(WALLPAPERS))
         response, filename = chooser.run(), chooser.get_filename()
         chooser.destroy()
         if response == Gtk.ResponseType.ACCEPT and filename:
