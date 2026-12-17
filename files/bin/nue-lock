@@ -1,17 +1,22 @@
 #!/usr/bin/python3 -I
-"""lock the screen with swaylock, drawn like a nue window: one framed box saying the desktop is locked, in the
-chosen palette and nue std. the typing ring appears in the box only while a password is being typed."""
+"""lock the screen with swaylock, drawn like a nue window. behind it the screen as it was, turned into big pixels
+and dimmed with a stipple, as early desktops greyed out what was behind a dialog. the pixels are too coarse to read,
+and the raw screenshot is deleted at once. the typing ring appears in the box only while a password is typed."""
+from datetime import datetime
+import getpass
 import os
 from pathlib import Path
 from runpy import run_path
 import shutil
+import subprocess
 import sys
 
 import cairo
 
 THEMES = run_path("/usr/local/libexec/nue-themes.py")
-SIZE = 3840, 2160              # centered on each screen, so the box is always in the middle
-BOX, TITLE, PX = (640, 248), 24, 16   # the box, its title strip and the font, in pixels
+SIZE = 3840, 2160                      # without grim: a plain picture, centered on each screen
+BOX, TITLE, PX = (640, 340), 24, 16    # the box, its title strip and the font, in pixels
+BLOCK = 24                             # one big pixel of the screen behind
 
 
 def palette():
@@ -23,40 +28,90 @@ def rgb(color):
     return tuple(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
 
 
-def picture(colors, path):
-    surface = cairo.ImageSurface(cairo.FORMAT_RGB24, *SIZE)
+def screen(folder):
+    """the screen as a cairo surface, or none. the file grim writes is removed before this returns."""
+    if not shutil.which("grim"):
+        return None
+    shot = folder / f"nue-lock-shot-{os.getpid()}.png"
+    try:
+        subprocess.run(["grim", "-t", "png", "-l", "0", str(shot)], check=True, timeout=5,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return cairo.ImageSurface.create_from_png(str(shot))
+    except (OSError, subprocess.SubprocessError, cairo.Error):
+        return None
+    finally:
+        shot.unlink(missing_ok=True)
+
+
+def backdrop(c, shot, size, colors):
+    """big pixels of the screen, pulled toward the desktop color, under a one-pixel stipple."""
+    if shot is not None:
+        small = cairo.ImageSurface(cairo.FORMAT_RGB24, max(1, size[0] // BLOCK), max(1, size[1] // BLOCK))
+        shrink = cairo.Context(small)
+        shrink.scale(1 / BLOCK, 1 / BLOCK)
+        shrink.set_source_surface(shot)
+        shrink.get_source().set_filter(cairo.FILTER_GOOD)
+        shrink.paint()
+        c.save()
+        c.scale(BLOCK, BLOCK)
+        c.set_source_surface(small)
+        c.get_source().set_filter(cairo.FILTER_NEAREST)
+        c.paint()
+        c.restore()
+        c.set_source_rgba(*rgb(colors["field"]), 0.6)
+    else:
+        c.set_source_rgb(*rgb(colors["field"]))
+    c.paint()
+    dots = cairo.ImageSurface(cairo.FORMAT_ARGB32, 2, 2)
+    stamp = cairo.Context(dots)
+    stamp.set_source_rgb(*rgb(colors["stipple"]))
+    stamp.rectangle(0, 0, 1, 1)
+    stamp.rectangle(1, 1, 1, 1)
+    stamp.fill()
+    pattern = cairo.SurfacePattern(dots)
+    pattern.set_extend(cairo.EXTEND_REPEAT)
+    pattern.set_filter(cairo.FILTER_NEAREST)
+    c.set_source(pattern)
+    c.paint_with_alpha(0.5)
+
+
+def picture(colors, path, shot):
+    size = (shot.get_width(), shot.get_height()) if shot is not None else SIZE
+    surface = cairo.ImageSurface(cairo.FORMAT_RGB24, *size)
     c = cairo.Context(surface)
+    backdrop(c, shot, size, colors)
     options = cairo.FontOptions()
     options.set_antialias(cairo.ANTIALIAS_NONE)   # nue std is a pixel font: no blur
     c.set_font_options(options)
     c.select_font_face("Nue Std")
     c.set_font_size(PX)
-    c.set_source_rgb(*rgb(colors["field"]))
-    c.paint()
-    left, top = (SIZE[0] - BOX[0]) // 2, (SIZE[1] - BOX[1]) // 2
-    c.set_source_rgb(*rgb(colors["frame"]))
-    c.rectangle(left - 4, top - 4, BOX[0] + 8, BOX[1] + 8)
-    c.fill()
-    c.set_source_rgb(*rgb(colors["title"]))
-    c.rectangle(left, top, BOX[0], TITLE)
-    c.fill()
-    c.set_source_rgb(*rgb(colors["title_ink"]))   # MENU in reverse, as on every window
-    c.rectangle(left, top, c.text_extents("MENU").x_advance + 8, TITLE - 2)
-    c.fill()
-    c.set_source_rgb(*rgb(colors["paper"]))
-    c.rectangle(left, top + TITLE, BOX[0], BOX[1] - TITLE)
-    c.fill()
+    left, top = (size[0] - BOX[0]) // 2, (size[1] - BOX[1]) // 2
 
-    def text(words, y, color, middle=True, x=0):
-        c.set_source_rgb(*rgb(color))
+    def fill(role, x, y, width, height):
+        c.set_source_rgb(*rgb(colors[role]))
+        c.rectangle(x, y, width, height)
+        c.fill()
+
+    def text(words, y, role, middle=True, x=0):
+        c.set_source_rgb(*rgb(colors[role]))
         width = c.text_extents(words).x_advance
         c.move_to(left + (BOX[0] - width) // 2 if middle else left + x, y)
         c.show_text(words)
 
-    text("MENU", top + 18, colors["title"], middle=False, x=4)
-    text("Locked", top + 18, colors["title_ink"])
-    text("nue is locked.", top + TITLE + 30, colors["text"])
-    text("type your password and press enter.", top + TITLE + 50, colors["text"])
+    fill("frame", left - 4, top - 4, BOX[0] + 8, BOX[1] + 8)
+    fill("title", left, top, BOX[0], TITLE)
+    fill("title_ink", left, top, c.text_extents("MENU").x_advance + 8, TITLE - 2)   # MENU in reverse
+    fill("paper", left, top + TITLE, BOX[0], BOX[1] - TITLE)
+    text("MENU", top + 18, "title", middle=False, x=4)
+    text("Locked", top + 18, "title_ink")
+    now = datetime.now()
+    text("nue is locked.", top + TITLE + 28, "heading")
+    text(f"{getpass.getuser()} locked it at {now:%H:%M}, {now:%a %m/%d}.", top + TITLE + 50, "text")
+    text("type your password and press enter.", top + TITLE + 72, "text")
+    # the ring sits at the middle of the screen, which is the middle of the box. below it, the keys
+    fill("chrome", left, top + BOX[1] - 26, BOX[0], 26)
+    fill("frame", left, top + BOX[1] - 28, BOX[0], 2)
+    text("enter unlocks   esc clears", top + BOX[1] - 8, "text")
     surface.write_to_png(str(path))
 
 
@@ -66,15 +121,18 @@ def main():
     colors = palette()
     run = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
     image = run / "nue-lock.png"
-    picture(colors, image)
+    os.umask(0o077)
+    picture(colors, image, screen(run))
     hexes = {role: color.lstrip("#") for role, color in colors.items()}
     clear = "00000000"
     argv = ["swaylock", "--daemonize", "--image", str(image), "--scaling", "center", "--color", hexes["field"],
-            "--ignore-empty-password", "--show-failed-attempts", "--hide-keyboard-layout",
-            "--font", "Nue Std", "--font-size", str(PX), "--indicator-radius", "34", "--indicator-thickness", "4",
+            "--ignore-empty-password", "--show-failed-attempts", "--hide-keyboard-layout", "--indicator-caps-lock",
+            "--font", "Nue Std", "--font-size", "12", "--indicator-radius", "58", "--indicator-thickness", "4",
             "--line-color", clear, "--separator-color", clear, "--key-hl-color", hexes["ink"],
-            "--bs-hl-color", hexes["warm"]]
-    for state, ring in (("", "frame"), ("-ver", "selection"), ("-wrong", "warm"), ("-clear", "frame")):
+            "--bs-hl-color", hexes["warm"], "--caps-lock-key-hl-color", hexes["warm"],
+            "--caps-lock-bs-hl-color", hexes["warm"]]
+    for state, ring in (("", "frame"), ("-ver", "selection"), ("-wrong", "warm"), ("-clear", "frame"),
+                        ("-caps-lock", "warm")):
         argv += [f"--inside{state}-color", hexes["paper"], f"--ring{state}-color", hexes[ring],
                  f"--text{state}-color", hexes["text"]]
     os.execvp("swaylock", argv)
