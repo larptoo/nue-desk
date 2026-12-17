@@ -52,7 +52,7 @@ def buttons(path=GLYPHS):
     return {"menu": boxed(lettering("MENU", path)), "menu_hover": outlined(lettering("MENU", path)), "iconify": lettering("[_]", path),
             "max": lettering("[#]", path), "max_toggled": lettering("[=]", path), "close": lettering("[X]", path)}
 TERMINAL_SIZES = (8, 12, 16, 24)
-CURSORS = Path("/usr/local/share/nue/nue-cursors.txt")
+CURSORS = Path(__file__).resolve().parent.parent / "share/nue/nue-cursors.txt"
 CURSOR_SCALES = (1, 2, 3)   # 16, 32 and 48 pixel cursors from the same drawing. desk asks for 16
 INK = {".": 0, "#": 0xFF000000, "-": 0xFFFFFFFF, "o": 0xFFFFFFFF}
 
@@ -274,11 +274,16 @@ def main(args):
     if args and args[0] == "import-win95":
         if len(args) != 2:
             raise ValueError("usage: nue-theme import-win95 PATH-TO-win-95-98.zip")
+        if os.getuid() == 0:
+            raise PermissionError("import cursors as your regular user, without sudo")
         importer = run_path(str(Path(__file__).with_name("nue-cursor-import.py")))
         target = cursor_dir().with_name("win95")
-        aliases = {name: shape[3] for name, shape in cursor_art().items()}
-        importer["install_win95"](Path(args[1]).expanduser(), target, aliases, encode_xcursor)
-        print("Installed win95. Choose it in settings → Cursor, then exit and reopen desk.")
+        default = target / "cursors/default"
+        if not default.is_file():
+            aliases = {name: shape[3] for name, shape in cursor_art().items()}
+            importer["install_win95"](Path(args[1]).expanduser(), target, aliases, encode_xcursor)
+        PREFERENCES["Preferences"](()).set({"cursor_theme": "win95"})
+        print("Selected win95. Exit and reopen desk to apply it.")
         return
     themes = catalog()
     if not args or args == ["list"]:

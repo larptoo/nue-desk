@@ -60,16 +60,17 @@ Labwc and foot configs you never changed are updated too. Ones you changed are k
 
 ## cursor themes
 
-super+c → Cursor lists the Xcursor themes installed on your machine. The public desktop repository includes
-the optional `win-95-98.zip` from RW Designer. Run `desk update` to get it, then import it as your regular user:
+super+c → Cursor lists the Xcursor themes installed on your machine. To import and select the optional
+RW Designer Windows 95/98 set without reinstalling the desktop, run as your regular user:
 
 ```sh
-nue-theme import-win95 ~/nue-desk/win-95-98.zip
+cd ~/nue-desk && git pull --ff-only && sh ./win95
 ```
 
-Select `win95` in settings, then exit and restart `desk` to apply it to the compositor and new terminals.
-The import reads the ZIP locally and creates a theme in your user icon directory. The two cursors that
-invert the display in Windows use a black stroke with a white outline under Xcursor.
+Exit and restart `desk` to apply it to the compositor and new terminals. To switch back,
+choose another theme under **Cursor**. The import reads the ZIP locally and creates a theme
+in your user icon directory. The two cursors that invert the display in Windows use a black
+stroke with a white outline under Xcursor.
 
 ## what it leaves alone
 
