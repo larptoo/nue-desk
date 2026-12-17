@@ -155,6 +155,20 @@ for config in .config/labwc/rc.xml .config/labwc/menu.xml .config/foot/foot.ini;
     fi
 done
 
+# the background picture, unless the account already chose one
+wallpaper=/usr/local/share/nue/wallpaper.png
+if [ -f "$here/files/share/nue/wallpaper.png" ]; then
+    if [ "$mode" = dry ]; then
+        say "  would set the background to $wallpaper unless $user already chose one"
+    else
+        # shellcheck disable=SC2016
+        su "$user" -s /bin/sh -c 'unset XDG_CONFIG_HOME; HOME=$1; cd "$HOME" || exit
+            nue-preferences status 2>/dev/null | grep -q "\"wallpaper\": \"\"" || exit 0
+            f=$(mktemp) && printf "{\"schema\":1,\"preferences\":{\"wallpaper\":\"%s\"}}" "$2" >"$f" &&
+            nue-preferences apply "$f" >/dev/null && echo "  background: $2"; rm -f "$f"' sh "$home" "$wallpaper" || :
+    fi
+fi
+
 # 4. the shell: the desktop opens when you sign in on tty1, and nue's prompt and fetch answer as fastfetch
 say "4. shell setup for $user"
 # shellcheck disable=SC2016

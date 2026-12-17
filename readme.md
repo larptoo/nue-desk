@@ -6,7 +6,8 @@ font, 1-bit cursors, six palettes and `fetch`, which answers as `fastfetch` and 
 
 ## install
 
-sign in as your own account (not root), then:
+the repository is private, so sign in to github once with `gh auth login` (emerge dev-util/github-cli), or clone
+with a personal access token as the password. then, as your own account (not root):
 
 ```sh
 git clone https://github.com/larptoo/nue-desk
@@ -23,6 +24,7 @@ the installer:
 - copies nue's labwc and foot configs into your account only where you have none
 - adds a marked block to `~/.bash_profile` that opens the desktop on tty1, and one to `~/.bashrc` that gives you the
   `nue%` prompt, f7 for random words and `fastfetch` showing the nue logo (`~/.zprofile` and `~/.zshrc` for zsh)
+- sets the anime background, unless you already chose one in settings
 - turns on elogind if it is installed and off
 
 `sudo ./install.sh --dry-run` shows all of that without changing anything. `sudo ./install.sh --remove` takes the
@@ -50,3 +52,5 @@ touched, apart from adding elogind to the boot runlevel when it is installed but
 
 by k1ily. the directory and desktop icons are from nautilus 1.0.6 and gnome-core 1.4.0.1 under the gpl version 2,
 with notices in `files/share/nue/period-icons`. the nue logo, font and cursors are nue's own.
+the default background is third-party artwork supplied by the owner, which is why this repository is private. do
+not make it public with that picture in it.
