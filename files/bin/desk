@@ -18,7 +18,7 @@ if [ "$#" = 1 ] && [ "$1" = update ]; then
         echo 'desk: already up to date'
         exit 0
     fi
-    git log --format='  %s' "$before..HEAD"
+    git --no-pager log --format='  %s' "$before..HEAD"
     if command -v sudo >/dev/null; then sudo ./install.sh; else doas ./install.sh; fi || fail 'install failed'
     [ -z "${LABWC_PID:-}" ] || labwc --reconfigure 2>/dev/null || :
     echo 'desk: updated. leave and start desk again (super+shift+e) to use everything new.'
