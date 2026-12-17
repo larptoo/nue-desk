@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <xwayland enabled="no" />
+  </core>
+  <theme>
+    <name>nue</name>
+    <titlebar><layout>menu:close</layout></titlebar>
+    <!-- nue std at 16 pixels. the focused title is bold, so focus never depends on color alone -->
+    <font place="ActiveWindow" name="Nue Std" size="12" weight="bold" />
+    <font place="InactiveWindow" name="Nue Std" size="12" weight="normal" />
+    <font place="MenuItem" name="Nue Std" size="12" />
+    <font place="OnScreenDisplay" name="Nue Std" size="12" />
+    <cornerRadius>0</cornerRadius>
+    <dropShadows>no</dropShadows>
+  </theme>
+  <desktops number="4">
+    <popupTime>650</popupTime>
+    <names><name>i</name><name>ii</name><name>iii</name><name>iv</name></names>
+  </desktops>
+  <keyboard>
+    <default />
+    <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
+    <keybind key="W-f"><action name="Execute" command="nue-workbench files" /></keybind>
+    <keybind key="W-space"><action name="Execute" command="nue-workbench run" /></keybind>
+    <keybind key="W-c"><action name="Execute" command="nue-workbench settings" /></keybind>
+    <keybind key="W-m"><action name="Execute" command="nue-workbench monitor" /></keybind>
+    <keybind key="W-S-t"><action name="Execute" command="nue-workbench settings" /></keybind>
+    <keybind key="W-q"><action name="Close" /></keybind>
+    <!-- keyboard window control: the window menu, minimize, maximize, move and resize -->
+    <keybind key="A-space"><action name="ShowMenu" menu="client-menu" atCursor="no" /></keybind>
+    <keybind key="W-Down"><action name="Iconify" /></keybind>
+    <keybind key="W-Up"><action name="ToggleMaximize" /></keybind>
+    <keybind key="W-S-Left"><action name="MoveRelative" x="-24" y="0" /></keybind>
+    <keybind key="W-S-Right"><action name="MoveRelative" x="24" y="0" /></keybind>
+    <keybind key="W-S-Up"><action name="MoveRelative" x="0" y="-24" /></keybind>
+    <keybind key="W-S-Down"><action name="MoveRelative" x="0" y="24" /></keybind>
+    <keybind key="W-C-Left"><action name="ResizeRelative" right="-24" /></keybind>
+    <keybind key="W-C-Right"><action name="ResizeRelative" right="24" /></keybind>
+    <keybind key="W-C-Up"><action name="ResizeRelative" bottom="-24" /></keybind>
+    <keybind key="W-C-Down"><action name="ResizeRelative" bottom="24" /></keybind>
+    <keybind key="W-Escape"><action name="ShowMenu" menu="root-menu" atCursor="no" /></keybind>
+    <keybind key="W-S-e"><action name="Exit" /></keybind>
+    <keybind key="W-1"><action name="GoToDesktop" to="i" /></keybind>
+    <keybind key="W-2"><action name="GoToDesktop" to="ii" /></keybind>
+    <keybind key="W-3"><action name="GoToDesktop" to="iii" /></keybind>
+    <keybind key="W-4"><action name="GoToDesktop" to="iv" /></keybind>
+    <keybind key="W-S-1"><action name="SendToDesktop" to="i" follow="no" /></keybind>
+    <keybind key="W-S-2"><action name="SendToDesktop" to="ii" follow="no" /></keybind>
+    <keybind key="W-S-3"><action name="SendToDesktop" to="iii" follow="no" /></keybind>
+    <keybind key="W-S-4"><action name="SendToDesktop" to="iv" follow="no" /></keybind>
+  </keyboard>
+  <mouse>
+    <default />
+    <!-- as on the reference, each window's MENU opens the main menu. a right click keeps the window menu -->
+    <context name="WindowMenu">
+      <mousebind button="Left" action="Click"><action name="ShowMenu" menu="root-menu" atCursor="no" /></mousebind>
+      <mousebind button="Right" action="Click"><action name="ShowMenu" menu="client-menu" atCursor="no" /></mousebind>
+    </context>
+  </mouse>
+  <windowRules>
+    <windowRule title="files*" matchOnce="yes">
+      <action name="MoveTo" x="142" y="78" />
+    </windowRule>
+    <windowRule identifier="nue-vm">
+      <action name="SendToDesktop" to="iii" follow="no" />
+    </windowRule>
+    <windowRule identifier="nue-tools">
+      <action name="SendToDesktop" to="iv" follow="no" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

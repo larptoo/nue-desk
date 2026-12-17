@@ -1,0 +1,135 @@
+#!/usr/bin/python3 -I
+"""Export exactly one plain-text file and a manifest to a new zip archive."""
+import argparse
+import ctypes
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import secrets
+import stat
+import sys
+import zipfile
+
+LIMIT = 1024 * 1024
+RENAME_NOREPLACE = 1
+
+
+def read_note(source):
+    descriptor = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(descriptor, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("select a regular file")
+        contents = stream.read(LIMIT + 1)
+    check_text(contents)
+    return contents
+
+
+def check_text(contents, limit=LIMIT):
+    if len(contents) > limit:
+        raise ValueError(f"text export is limited to {limit // (1024 * 1024)} mib")
+    text = contents.decode("utf-8")
+    if any(ord(char) < 32 and char not in "\t\n\r" for char in text) or "\x7f" in text:
+        raise ValueError("select a plain utf-8 note or text result")
+
+
+def archive(name, contents):
+    manifest = {"schema": 1, "entries": [{"member": "note.txt", "source_name": name,
+                                         "bytes": len(contents), "sha256": hashlib.sha256(contents).hexdigest()}]}
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, mode="w") as output:
+        output.writestr("note.txt", contents)
+        output.writestr("manifest.json", json.dumps(manifest, indent=2) + "\n")
+    return buffer.getvalue()
+
+
+def storage(directory):
+    try:
+        info = Path(f"/proc/self/fdinfo/{directory}").read_text()
+        mount_id = next(line.split()[1] for line in info.splitlines() if line.startswith("mnt_id:"))
+        mounts = Path("/proc/self/mountinfo").read_text()
+        line = next(line for line in mounts.splitlines() if line.split(maxsplit=1)[0] == mount_id)
+        filesystem = line.split(" - ", 1)[1].split()[0]
+    except (OSError, ValueError, IndexError, StopIteration):
+        return "storage durability unknown"
+    if filesystem in {"tmpfs", "ramfs"}:
+        return "ram-backed storage. this export will not survive a reboot"
+    if filesystem == "overlay":
+        return "overlay storage. the live home and root reset on reboot"
+    return f"{filesystem} filesystem. confirm this is your durable export volume"
+
+
+def rename_new(directory, source, name):
+    # renameat2 is available on the target Linux/glibc. Refuse if the filesystem
+    # cannot commit without overwriting a destination created since confirmation.
+    rename = ctypes.CDLL(None, use_errno=True).renameat2
+    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    if rename(directory, os.fsencode(source), directory, os.fsencode(name), RENAME_NOREPLACE) != 0:
+        number = ctypes.get_errno()
+        raise OSError(number, os.strerror(number), name)
+
+
+def commit(directory, name, payload):
+    pending = ".nue-export-" + secrets.token_hex(12)
+    descriptor = os.open(pending, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=directory)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+            inode = os.fstat(stream.fileno())
+        rename_new(directory, pending, name)
+    finally:
+        try:
+            os.unlink(pending, dir_fd=directory)
+        except FileNotFoundError:
+            pass
+    descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    with os.fdopen(descriptor, "rb") as stream:
+        current = os.fstat(stream.fileno())
+        if not os.path.samestat(inode, current) or stream.read(len(payload) + 1) != payload:
+            raise ValueError("archive was written but its contents failed verification")
+    try:
+        os.fsync(directory)
+    except OSError as error:
+        raise ValueError("archive verified, but directory sync failed") from error
+
+
+def export_text(name, contents, destination, dry_run=False, limit=LIMIT):
+    if destination.suffix.lower() != ".zip":
+        raise ValueError("choose a destination ending in .zip")
+    check_text(contents, limit)
+    parent = destination.parent.resolve(strict=True)
+    directory = os.open(parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        print(f"export {name!r} ({len(contents)} bytes) to {str(parent / destination.name)!r}")
+        print(storage(directory))
+        print("an existing destination will never be replaced.")
+        if dry_run:
+            return
+        if not sys.stdin.isatty():
+            raise ValueError("confirmation requires a terminal")
+        if input("type export to confirm > ").strip() != "export":
+            print("export canceled")
+            return
+        commit(directory, destination.name, archive(name, contents))
+        print("archive written and verified")
+    finally:
+        os.close(directory)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("destination", type=Path, help="new .zip pathname on the chosen volume")
+    parser.add_argument("--dry-run", action="store_true", help="preview without writing")
+    args = parser.parse_args()
+    try:
+        export_text(args.source.name, read_note(args.source), args.destination, args.dry_run)
+    except (AttributeError, EOFError, OSError, UnicodeError, ValueError) as error:
+        parser.exit(1, f"nue-export: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

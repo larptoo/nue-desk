@@ -1,0 +1,27 @@
+{
+  "roles": ["field", "stipple", "chrome", "light", "shadow", "ink", "paper", "text", "title", "title_ink", "selection", "selection_ink", "desk_ink", "frame", "bar", "bar_ink", "accent", "warm", "heading", "link"],
+  "themes": {
+    "vga": ["#5555ff", "#ffffff", "#ffffff", "#ffffff", "#0000aa", "#0000aa", "#ffffff", "#0000aa", "#0000aa", "#ffffff", "#0000aa", "#ffffff", "#ffffff", "#5555ff", "#0000aa", "#ffffff", "#ffff55", "#ffaa55", "#aa00aa", "#aa0000"],
+    "gray": ["#6b6b6b", "#c8c8c8", "#e8e8e8", "#ffffff", "#3a3a3a", "#1a1a1a", "#ffffff", "#1a1a1a", "#3a3a3a", "#ffffff", "#3a3a3a", "#ffffff", "#ffffff", "#555555", "#2a2a2a", "#f0f0f0", "#d0d0d0", "#b0b0b0", "#444444", "#222222"],
+    "amber": ["#000000", "#3a2400", "#ffaa00", "#ffd27a", "#7a4a00", "#1a0d00", "#ffaa00", "#1a0d00", "#1a0d00", "#ffaa00", "#1a0d00", "#ffaa00", "#ffaa00", "#6b3500", "#000000", "#ffaa00", "#ffdd77", "#cc8800", "#5a2d00", "#3d1f00"],
+    "green": ["#000000", "#003a10", "#33ff66", "#aaffbb", "#007722", "#002208", "#33ff66", "#002208", "#002208", "#33ff66", "#002208", "#33ff66", "#33ff66", "#006b1f", "#000000", "#33ff66", "#ccffcc", "#22bb44", "#004d16", "#003310"],
+    "night": ["#5555ff", "#3a3a8a", "#101028", "#3a3a6a", "#5555ff", "#e8e8ff", "#101028", "#e8e8ff", "#3333cc", "#ffffff", "#ffff55", "#101028", "#ffffff", "#8888ff", "#0000aa", "#ffffff", "#ffff55", "#ffaa55", "#ff77ff", "#ff7777"],
+    "lain": ["#1a0a2e", "#3a1a5e", "#0d0d1f", "#3a2a6a", "#8a4ae0", "#e0e0ff", "#0d0d1f", "#e0e0ff", "#5a2a8a", "#ffffff", "#00e5e5", "#0d0d1f", "#00e5e5", "#b07cff", "#0d0d1f", "#00e5e5", "#ff66ff", "#b07cff", "#ff66ff", "#00e5e5"]
+  },
+  "notes": {
+    "vga": "the original: white windows, blue text, a light blue desktop.",
+    "gray": "sixteen shades of gray in order.",
+    "amber": "an amber phosphor monitor: everything in shades of one color, from black to amber.",
+    "green": "a green phosphor monitor, the same way as amber.",
+    "night": "dark windows with light text. the desktop stays blue.",
+    "lain": "dark, in purple and cyan."
+  },
+  "terminal": {
+    "vga": ["#000000", "#aa0000", "#00aa00", "#aa5500", "#0000aa", "#aa00aa", "#00aaaa", "#aaaaaa", "#555555", "#ff5555", "#55ff55", "#ffff55", "#5555ff", "#ff55ff", "#55ffff", "#ffffff"],
+    "gray": ["#000000", "#3a3a3a", "#4a4a4a", "#5a5a5a", "#2a2a2a", "#444444", "#555555", "#aaaaaa", "#666666", "#777777", "#888888", "#999999", "#707070", "#555555", "#909090", "#ffffff"],
+    "amber": ["#1a0d00", "#5a2d00", "#6b3a00", "#7a4500", "#3d1f00", "#4d2600", "#603000", "#b07000", "#2a1500", "#6b3800", "#7a4500", "#8a5000", "#4a2600", "#6b3500", "#6b3a00", "#fff0c0"],
+    "green": ["#002208", "#004d16", "#005a1a", "#006622", "#003310", "#00401a", "#004d20", "#00aa33", "#00330d", "#006a20", "#007a28", "#008a30", "#004418", "#006b1f", "#006629", "#ddffe5"],
+    "night": ["#555577", "#ff5555", "#55ff55", "#ffff55", "#7777ff", "#ff55ff", "#55ffff", "#e8e8ff", "#8888aa", "#ff8888", "#88ff88", "#ffff99", "#9999ff", "#8888ff", "#88ffff", "#ffffff"],
+    "lain": ["#4a4a6a", "#ff5577", "#55ffaa", "#ffdd55", "#8a6aff", "#ff66ff", "#00e5e5", "#e0e0ff", "#6a6a8a", "#ff88aa", "#88ffcc", "#ffee88", "#aa8aff", "#b07cff", "#66ffff", "#ffffff"]
+  }
+}

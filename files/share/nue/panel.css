@@ -1,0 +1,32 @@
+* {
+    font-family: "Nue Std", monospace;
+    font-size: @font_px;
+    color: @bar_ink;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+    min-height: 0;
+}
+
+window#waybar { background-color: @bar; }
+
+#custom-status, #custom-monitor, #custom-tail { padding: 0; }
+
+/* only the current workspace is shown, at the right end of the status line, in the accent color */
+#workspaces button { padding: 0 2px; margin: 0; min-width: 0; background-color: @bar; border: none; }
+#workspaces button label { color: @accent; }
+
+/* the open applications. the active one is boxed in the accent color, so state never relies on color alone */
+#taskbar button { padding: 0 4px; margin: 0 0 0 2px; background-color: @bar; border: 2px solid @frame; }
+#taskbar button label { color: @bar_ink; }
+#taskbar button.active { background-color: @frame; border-color: @accent; }
+#taskbar button.active label { color: @paper; }
+#taskbar button.minimized label { font-style: italic; }
+#taskbar button:hover { border-color: @bar_ink; }
+
+menu, menuitem { background-color: @paper; }
+menu { border: 2px solid @frame; }
+menuitem label { color: @text; }
+menuitem:hover, menuitem:hover label { background-color: @selection; color: @selection_ink; }
+tooltip { background-color: @paper; border: 2px solid @frame; }
+tooltip label { color: @text; }

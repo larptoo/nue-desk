@@ -1,0 +1,38 @@
+#!/bin/sh
+set -eu
+fail() { printf 'desk: %s\n' "$*" >&2; exit 1; }
+if [ "$#" = 1 ] && { [ "$1" = --help ] || [ "$1" = -h ]; }; then
+    echo 'usage: desk [--project NAME | --projects | --fresh] [--quiet]'
+    echo 'start the graphical desktop. super+shift+e returns to the shell.'
+    exit 0
+fi
+[ "$(id -u)" != 0 ] || fail 'sign in as a regular user'
+case "$(tty)" in /dev/tty[0-9]*) ;; *) fail 'start from a local text console' ;; esac
+[ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || fail 'already graphical'
+[ -d "${XDG_RUNTIME_DIR:-}" ] && [ -w "$XDG_RUNTIME_DIR" ] || fail 'check dbus and elogind, then sign in again'
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/labwc"
+if [ ! -d "$cfg" ]; then cfg=/etc/skel/.config/labwc; fi
+[ -s "$cfg/rc.xml" ] || fail "missing $cfg/rc.xml"
+command -v labwc >/dev/null || fail 'labwc is missing from this image'
+. /usr/local/libexec/nue-project-context
+nue_prepare_project "$@"
+if [ -n "$NUE_PROJECT_DIR" ]; then
+    cd -- "$NUE_PROJECT_DIR" || fail 'project folder became unavailable'
+fi
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=labwc
+# virtio 2d on the prototype vm. hardware acceleration is a separate test.
+export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+nue-theme prepare || printf '%s\n' 'desk: using the existing window theme' >&2
+# the chosen cursor theme. nue's own pixel cursors are drawn at 16 and shown at that size
+cursor=$(nue-theme cursor 2>/dev/null) || cursor=nue
+export XCURSOR_THEME="$cursor" XCURSOR_SIZE=16
+umask 077
+log=$XDG_RUNTIME_DIR/nue-session.log
+if dbus-run-session -- labwc -C "$cfg" --session 'nue-workbench desktop' >"$log" 2>&1; then
+    printf 'nue   back at %s\n' "$(tty)"
+else
+    rc=$?
+    tail -n 10 "$log" >&2
+    printf 'desk: session exited %s, see %s\n' "$rc" "$log" >&2
+    exit "$rc"
+fi

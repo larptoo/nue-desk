@@ -1,0 +1,48 @@
+[
+  {
+    "name": "status",
+    "position": "top",
+    "layer": "top",
+    "spacing": 0,
+    "modules-left": ["custom/status"],
+    "modules-right": ["ext/workspaces"],
+    "custom/status": {"exec": "/usr/local/libexec/nue-monitor.py top", "return-type": "json", "tooltip": false},
+    "ext/workspaces": {
+      "format": "{name}",
+      "on-click": "activate",
+      "active-only": true,
+      "ignore-hidden": false,
+      "sort-by-id": true,
+      "disable-scroll": true
+    }
+  },
+  {
+    "name": "tasks",
+    "position": "bottom",
+    "layer": "top",
+    "spacing": 0,
+    "modules-left": ["custom/tail"],
+    "modules-right": ["wlr/taskbar"],
+    "custom/tail": {"exec": "/usr/local/libexec/nue-monitor.py tail", "return-type": "json", "tooltip": false},
+    "wlr/taskbar": {
+      "format": "{title}",
+      "markup": false,
+      "all-outputs": false,
+      "active-first": false,
+      "tooltip-format": "{title}",
+      "on-click": "minimize-raise",
+      "rewrite": {
+        "files — /": "files — system",
+        "files — /home/[^/]+": "files — home"
+      }
+    }
+  },
+  {
+    "name": "monitor",
+    "position": "bottom",
+    "layer": "top",
+    "spacing": 0,
+    "modules-left": ["custom/monitor"],
+    "custom/monitor": {"exec": "/usr/local/libexec/nue-monitor.py body", "return-type": "json", "tooltip": false}
+  }
+]

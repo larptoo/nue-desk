@@ -1,0 +1,231 @@
+#!/usr/bin/python3 -I
+"""print the nue logo, then a short summary of this machine, laid out like fastfetch on the reference."""
+from itertools import groupby
+import math
+import os
+from pathlib import Path
+import platform
+import re
+import select
+import shutil
+import sys
+import time
+
+LOGO = Path("/usr/local/share/nue/logo.txt")   # build/nue-logo.py draws it in nue std glyphs
+FONT = Path("/usr/local/share/nue/nue-std.txt")
+CELL = 8, 9                                     # one nue std glyph and the gap below it, in font pixels
+SHADES = 4                                      # ink levels when the picture is drawn smaller than its pixels
+HEIGHT = 20                                     # rows the picture may take, about fastfetch's own logos
+BROWN, BLUE, RED, GREEN, PLAIN = "\033[33m", "\033[1;34m", "\033[31m", "\033[32m", "\033[0m"
+
+
+def share(used, total):
+    """a percentage in fastfetch's colors: green under half, brown under four fifths, red above."""
+    percent = 100 * used // total if total else 0
+    return f"({GREEN if percent < 50 else BROWN if percent < 80 else RED}{percent}%{PLAIN})"
+
+
+def release():
+    for path in (Path("/usr/local/share/nue/os-release"), Path("/etc/os-release")):
+        try:
+            fields = dict(line.split("=", 1) for line in path.read_text().splitlines() if "=" in line)
+            return fields.get("PRETTY_NAME", "nue").strip('"')
+        except OSError:
+            continue
+    return "nue"
+
+
+def span(seconds):
+    days, hours, minutes = seconds // 86400, seconds // 3600 % 24, seconds // 60 % 60
+    parts = [(days, "day"), (hours, "hour"), (minutes, "min")]
+    return ", ".join(f"{count} {unit}{'' if count == 1 else 's'}" for count, unit in parts if count) or "0 mins"
+
+
+def root_type():
+    for line in Path("/proc/mounts").read_text().split("\n"):
+        parts = line.split()
+        if len(parts) > 2 and parts[1] == "/":
+            return parts[2]
+    return "unknown"
+
+
+def processor():
+    info = Path("/proc/cpuinfo").read_text().splitlines()
+    model = next((line.split(":", 1)[1].strip() for line in info if line.startswith("model name")), "")
+    mhz = [float(line.split(":", 1)[1]) for line in info if line.startswith("cpu MHz")]
+    speed = f" @ {max(mhz) / 1000:.2f} GHz" if mhz else ""
+    return f"{model or platform.processor()} ({os.cpu_count()}){speed}"
+
+
+def facts():
+    memory = {line.split(":")[0]: int(line.split()[1]) * 1024 for line in Path("/proc/meminfo").read_text().splitlines()}
+    used, total = memory["MemTotal"] - memory.get("MemAvailable", 0), memory["MemTotal"]
+    disk = shutil.disk_usage("/")
+    packages = Path("/var/db/pkg")
+    count = sum(1 for category in packages.iterdir() for _ in category.iterdir()) if packages.is_dir() else 0
+    gib = 1 << 30
+    return [("OS", f"{release()} {platform.machine()}"), ("Kernel", f"Linux {platform.release()}"),
+            ("Uptime", span(int(float(Path("/proc/uptime").read_text().split()[0])))),
+            ("Pkgs", f"{count} (portage)"), ("CPU", processor()),
+            ("Mem", f"{used / gib:.2f} GiB / {total / gib:.2f} GiB {share(used, total)}"),
+            ("Disk", f"{disk.used / gib:.2f} GiB / {disk.total / gib:.2f} GiB {share(disk.used, disk.total)} "
+                     f"- {root_type()}")]
+
+
+def layout(logos, info, columns, rows):
+    """the largest logo that fits the terminal with the details beside it, like fastfetch, or below it.
+    one row stays free for the prompt. just the details when even the smallest logo does not fit."""
+    room = max(len(re.sub(r"\033\[[0-9;]*m", "", line)) for line in info)
+    for logo in sorted(logos, key=len, reverse=True):
+        width = max(map(len, logo)) + 3
+        if width + room <= columns and max(len(logo), len(info)) < rows:
+            top = (len(logo) - len(info)) // 2
+            beside = [info[at - top] if 0 <= at - top < len(info) else "" for at in range(len(logo))]
+            return [(line.ljust(width) + extra).rstrip() if extra else line for line, extra in zip(logo, beside)]
+        if width - 3 <= columns and len(logo) + 1 + len(info) < rows:
+            return [*logo, "", *info]
+    return info
+
+
+def glyphs(text):
+    """printable ascii from the nue std table: character -> eight rows of eight booleans."""
+    lines, table = text.splitlines(), {" ": [[False] * 8] * 8}
+    for at, line in enumerate(lines):
+        if len(line) == 1 and line not in table and at + 8 < len(lines):
+            rows = lines[at + 1:at + 9]
+            if all(len(row) == 8 and set(row) <= {"#", "."} for row in rows):
+                table[line] = [[pixel == "#" for pixel in row] for row in rows]
+    return table
+
+
+def shades(logo, table, width, height):
+    """the logo drawn in nue std, scaled to width×height pixels. 0 is paper, SHADES is full ink.
+    each pixel averages a 3×3 grid of samples, so letters drawn smaller than 8 pixels stay readable."""
+    columns = max(map(len, logo))
+    source_w, source_h = columns * CELL[0], len(logo) * CELL[1]
+    blank = [[False] * 8] * 8
+    source = []
+    for line in logo:
+        cells = [table.get(char, blank) for char in line.ljust(columns)]
+        rows = [bytes(px for cell in cells for px in cell[y]) for y in range(8)]
+        source += rows + [bytes(source_w)] * (CELL[1] - 8)
+    xs = [[min(source_w - 1, int((x + (i + .5) / 3) * source_w / width)) for i in range(3)] for x in range(width)]
+    out = []
+    for y in range(height):
+        picked = [source[min(source_h - 1, int((y + (i + .5) / 3) * source_h / height))] for i in range(3)]
+        sums = [a + b + c for a, b, c in zip(*picked)]
+        out.append(bytes((sum(sums[i] for i in x) * SHADES + 4) // 9 for x in xs))
+    return out
+
+
+def sixel(pixels, colors):
+    """a sixel image of rows of color numbers. 0 stays transparent, so the terminal's own paper shows."""
+    height, width = len(pixels), len(pixels[0])
+    out = [f'\033P0;1;0q"1;1;{width};{height}']
+    out += [f"#{n};2;{r * 100 // 255};{g * 100 // 255};{b * 100 // 255}" for n, (r, g, b) in colors.items()]
+    for top in range(0, height, 6):
+        band, runs = pixels[top:top + 6], []
+        for n in colors:
+            chars = [chr(63 + sum(1 << k for k, row in enumerate(band) if row[x] == n)) for x in range(width)]
+            line = "".join(f"!{len(run)}{char}" if len(run) > 3 else "".join(run)
+                           for char, run in ((char, list(run)) for char, run in groupby(chars))).rstrip("?")
+            if line:
+                runs.append(f"#{n}{line}")
+        out.append("$".join(runs) + "-")
+    return "".join(out) + "\033\\"
+
+
+def terminal():
+    """ask the controlling terminal for its pixel size, colors and sixel support. none when it cannot say."""
+    import fcntl
+    import struct
+    import termios
+    if not (sys.stdout.isatty() and sys.stdin.isatty()):
+        return None
+    try:
+        fd = os.open("/dev/tty", os.O_RDWR | os.O_NOCTTY)
+    except OSError:
+        return None
+    old = termios.tcgetattr(fd)
+    try:
+        rows, columns, xpixel, ypixel = struct.unpack("4H", fcntl.ioctl(fd, termios.TIOCGWINSZ, bytes(8)))
+        quiet = termios.tcgetattr(fd)
+        quiet[3] &= ~(termios.ICANON | termios.ECHO)
+        termios.tcsetattr(fd, termios.TCSANOW, quiet)
+        os.write(fd, b"\033]10;?\033\\\033]11;?\033\\\033[c")   # ink, paper, then device attributes
+        reply, deadline = b"", time.monotonic() + .3
+        while not re.search(rb"\033\[\?[0-9;]*c", reply):
+            left = deadline - time.monotonic()
+            if left <= 0 or not select.select([fd], [], [], left)[0]:
+                break
+            reply += os.read(fd, 1024)
+    finally:
+        termios.tcsetattr(fd, termios.TCSANOW, old)
+        os.close(fd)
+    found = re.search(rb"\033\[\?([0-9;]*)c", reply)
+    if not found or b"4" not in found.group(1).split(b";") or not xpixel or not ypixel:
+        return None
+    colors = {int(n): tuple(int(part[:2], 16) for part in rgb)
+              for n, *rgb in re.findall(rb"\033\]1([01]);rgb:([0-9a-fA-F]+)/([0-9a-fA-F]+)/([0-9a-fA-F]+)", reply)}
+    return {"rows": rows, "columns": columns, "cell": (xpixel / columns, ypixel / rows),
+            "ink": colors.get(0, (0, 0, 170)), "paper": colors.get(1)}
+
+
+def fit(logo, info, term):
+    """the picture's pixel size beside the details, or none when it would come out too small to read.
+    never larger than the logo printed as text or HEIGHT rows, and one row stays free for the prompt."""
+    cell_w, cell_h = term["cell"]
+    room = max(len(re.sub(r"\033\[[0-9;]*m", "", line)) for line in info) + 4
+    source_w, source_h = max(map(len, logo)) * CELL[0], len(logo) * CELL[1]
+    rows = min(term["rows"] - 1, HEIGHT)
+    scale = min((term["columns"] - room) * cell_w / source_w, rows * cell_h / source_h,
+                cell_w / CELL[0])
+    if len(info) >= term["rows"] or scale * CELL[0] < 3:
+        return None
+    return int(source_w * scale), int(source_h * scale)
+
+
+def picture(logo, info, term, table):
+    """the logo as a sixel picture with the details centred beside it."""
+    width, height = fit(logo, info, term)
+    ink, paper = term["ink"], term["paper"]
+    if paper is None:          # without the paper color only the darker half of the shades can be drawn
+        colors = {n: ink for n in range(SHADES // 2, SHADES + 1)}
+    else:
+        colors = {n: tuple(p + (i - p) * n // SHADES for i, p in zip(ink, paper)) for n in range(1, SHADES + 1)}
+    pixels = [bytes(px if px in colors else 0 for px in row) for row in shades(logo, table, width, height)]
+    rows = math.ceil(height / term["cell"][1])
+    left = math.ceil(width / term["cell"][0]) + 3
+    top = max(0, (rows - len(info)) // 2)
+    text = "\n" * rows + f"\033[{rows}A\0337" + sixel(pixels, colors) + "\0338" + (f"\033[{top}B" if top else "")
+    text += "".join(f"\r\033[{left}C{line}\n" for line in info)
+    return text + "\n" * max(0, rows - top - len(info))
+
+
+def logos(text):
+    """the sizes build/nue-logo.py wrote, each after a form feed line."""
+    return [part.rstrip("\n").split("\n") for part in text.split("\f\n") if part.strip()]
+
+
+def main():
+    info = [f"{BLUE}terminal-first gentoo workstation{PLAIN}", "",
+            *(f"{RED}{key}{PLAIN} {value}" for key, value in facts())]
+    try:
+        art = logos(LOGO.read_text(encoding="utf-8"))   # in the palette's own ink
+    except (OSError, UnicodeError):
+        art = []
+    term = terminal() if art else None
+    if term and fit(art[0], info, term):
+        try:
+            table = glyphs(FONT.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError):
+            table = None
+        if table:
+            sys.stdout.write(picture(art[0], info, term, table))
+            return
+    size = shutil.get_terminal_size()
+    print("\n".join(layout(art, info, size.columns, size.lines)))
+
+
+if __name__ == "__main__":
+    main()

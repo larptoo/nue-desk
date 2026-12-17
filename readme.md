@@ -1,0 +1,52 @@
+# nue desk
+
+the graphical desktop from nue, a terminal-first gentoo workstation, for an existing gentoo or pentoo install: a
+templeos-style workbench on labwc with a blue status line, white windows with blue frames, an original 8×8 pixel
+font, 1-bit cursors, six palettes and `fetch`, which answers as `fastfetch` and draws the nue logo.
+
+## install
+
+sign in as your own account (not root), then:
+
+```sh
+git clone https://github.com/larptoo/nue-desk
+cd nue-desk
+sudo ./install.sh
+```
+
+emerge asks once before it builds labwc, waybar, foot, gtk-layer-shell and pygobject. say yes. afterwards sign in on
+tty1 (ctrl+alt+f1) and the desktop opens by itself. super+shift+e comes back to the shell.
+
+the installer:
+
+- puts the desktop under `/usr/local` and records each file in `/usr/local/share/nue/desk-install.list`
+- copies nue's labwc and foot configs into your account only where you have none
+- adds a marked block to `~/.bash_profile` that opens the desktop on tty1, and one to `~/.bashrc` that gives you the
+  `nue%` prompt, f7 for random words and `fastfetch` showing the nue logo (`~/.zprofile` and `~/.zshrc` for zsh)
+- turns on elogind if it is installed and off
+
+`sudo ./install.sh --dry-run` shows all of that without changing anything. `sudo ./install.sh --remove` takes the
+files and the shell blocks back out. packages stay. `git pull && sudo ./install.sh` updates.
+
+## keys
+
+| key | does |
+| --- | --- |
+| super+enter | terminal |
+| super+f | files |
+| super+space | run a program |
+| super+c | settings: palette, wallpaper, cursor, scale, terminal size |
+| super+m | task monitor |
+| super+shift+e | leave the desktop |
+
+the field manual (`/usr/local/share/nue/field-manual.txt`) lists the rest.
+
+## what it leaves alone
+
+nue's firewall, boot, login, vm and inspection tools stay in nue. your bootloader, network and services are not
+touched, apart from adding elogind to the boot runlevel when it is installed but off.
+
+## credits
+
+by k1ily. the directory and desktop icons are from nautilus 1.0.6 and gnome-core 1.4.0.1 under the gpl version 2,
+with notices in `files/share/nue/period-icons`. the nue logo, font and cursors are nue's own.

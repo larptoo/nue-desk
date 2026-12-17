@@ -1,0 +1,283 @@
+## Start here
+nue systems / field manual
+
+Type setup for a guided start. Type desk for the graphical desktop or work
+for the terminal manager. Both start from your text login. In desk, choose
+manual from the desktop or type manual in the super+space launcher.
+
+Type guide --list for the contents, guide project export to find chapters
+containing both words, or guide --all to page through the whole guide.
+In the pager, / searches within the displayed text, n advances, q exits.
+In the desktop manual, ctrl+f focuses search and Enter moves to the chapter list.
+
+    nue --help                  Short names and entry points
+    nue help network            Same search as guide network
+    nue commands                Executables available on your current PATH
+    nue commands sha            Filter the installed command index
+    nue i hash FILE             Short form of nue inspect
+    nue p list                  Short form of nue project
+    nue s --version             Short form of nue status
+
+The commands below are a quick reference. An installed command's --help,
+shell help, and local man pages cover its options in detail. Live home and
+settings reset on reboot. Personal keeps home on its disk.
+
+## First session
+Run setup and choose the walkthrough, desk, work, or this guide. Start with
+the harmless sample under ~/sample-project. On an older account without a
+sample, copy /usr/local/share/nue/sample-project into your home first.
+
+    cd ~/sample-project
+    less notes.txt
+    nue p add nue-welcome "$PWD"
+    nue i --save hash notes.txt --project nue-welcome
+    nue p results --project nue-welcome
+
+Press q to close less. The inspection reads a copy and saves a report with
+the input digest. Copy the report id printed by results. Replace ID below
+with that value. If nue-welcome already exists, choose a new project name
+or verify the existing folder with nue p list before continuing.
+
+    nue p show-result ID --project nue-welcome
+    desk --project nue-welcome
+    work --project nue-welcome
+
+In desk, open the Files menu and choose saved results. Use super+shift+e
+to return to the login shell before starting work. Reopen the same report
+from a work shell with `nue p show-result ID`. Use ctrl+space then d to
+review leaving work.
+
+On Personal, preview an export to a new archive in your home directory.
+Read the printed destination, then run the command without --dry-run.
+Type export at the confirmation prompt to save the report before checking
+it with unzip. Use a new filename for a second export.
+
+    nue p export "$HOME/first-report.zip" --project nue-welcome --result ID --dry-run
+    nue p export "$HOME/first-report.zip" --project nue-welcome --result ID
+    unzip -l "$HOME/first-report.zip"
+
+On Live, replace the home destination with a directory on verified durable
+storage before exporting. Home data on Live resets at shutdown.
+
+## Desktop and files
+    desk                        Open the graphical desktop
+    desk --project NAME         Open a saved project's Files window
+    desk --projects             Choose a project
+    desk --fresh --quiet        Start without project resume or the manual
+
+Super+Enter opens Terminal. Super+F opens Files. Super+Space opens the local
+launcher. Alt+Tab switches windows. Super+1–4 changes workspace and
+Super+Shift+1–4 moves the active window there. Super+Shift+E leaves desk.
+Move a window by its title bar and resize by its edge. MENU opens the
+main menu and [X] closes. The bottom line lists open windows when Waybar
+is available. Super+M shows or hides the task monitor. Super+C opens
+settings for the palette, wallpaper, monitor, scale and terminal size.
+Drag a desktop icon to move it. In the launcher, ctrl+d puts an
+application on the desktop. In a terminal, F7 types random words and
+fetch shows the nue logo.
+
+In Files, ctrl+1 and ctrl+2 choose details and icons. Ctrl+L enters a path,
+Backspace goes up, Alt+Left and Alt+Right navigate history, and ctrl+f
+filters names. Enter opens a directory or inspects a regular file. Use the
+File menu for properties, path copying, read-only preview and inspection.
+
+    nue-workbench files [PATH]  Open Files from a graphical session
+    nue-workbench manual        Open the graphical guide
+    nue-workbench run           Open the local launcher
+    nue-workbench settings      Open settings (super+c)
+    nue-workbench projects      Open the project chooser
+    nue-workbench results       Open saved inspection results
+
+## Terminal manager
+    work                        Start a console workspace
+    work --projects             Choose a saved project
+    work --project NAME         Start in a named project
+    work --keep --project NAME  Retain a session when you detach on Personal
+    work --list                 List retained sessions
+    work --attach SESSION       Attach a retained session
+    work --finish SESSION       Review and finish a retained session
+
+Press ctrl+space, then ? for keys. Ctrl+B is also available by default.
+After the prefix, 1–4 choose a tab, h/j/k/l move focus and shifted
+H/J/K/L resize. Use | or - to split and d to review exiting. Retained
+shells last within the login runtime. Save your files before rebooting.
+
+## Projects, notes and exports
+    nue project add demo "$HOME/sample-project"
+    nue project list
+    nue project move NAME DIRECTORY
+    nue project set resume on
+    nue project set quiet on
+    nue project notes --project demo
+    nue inspect --save --project demo hash notes.txt
+    nue project results --project demo
+    nue project show-result ID --project demo
+    nue project remove-result ID --project demo
+    nue project clear-results --project demo
+
+Start in the project folder before inspecting the relative path above.
+Use `nue project export /path/demo.zip --project demo --dry-run` to review
+the destination. Run it again without --dry-run to export the note. Add
+--result ID to choose a saved result. Use `nue export FILE NEW.zip` for one
+plain text file. The original `nue-project` and `nue-export` commands work too.
+
+    nue project backup /mnt/backup/demo.tar --project demo
+    nue project restore /mnt/backup/demo.tar "$HOME/recovered-demo" --sha256 DIGEST
+
+Keep the digest separately from the backup. Backups contain plaintext.
+Restoration needs a new folder and an unused project name. Review imported
+preferences before applying them. A safe backup lives on a separate volume.
+
+## Move a profile between Personal systems
+Mount the shared projects disk and choose the directory that contains your
+projects. Save a new nue profile checkpoint on that disk before trialing the
+next system. On the next system, preview against its mount path and apply
+only after reviewing the file. Project locations in the checkpoint are
+relative to the selected directory.
+
+    nue profile export /mnt/projects/before-update.json --root /mnt/projects
+    nue profile preview /mnt/projects/before-update.json --root /mnt/projects
+    nue profile apply /mnt/projects/before-update.json --root /mnt/projects
+
+The direct command is nue-profile. A conflicting project name or missing
+directory blocks apply. Portable preferences include the theme, pins,
+desktop shortcuts and work prefix. An unavailable colorway keeps the local
+choice. Wallpaper file paths, home files, credentials and open sessions
+stay local. Use a project backup to transfer notes and saved reports. If
+you apply during a rollout trial, apply again after the first active boot.
+
+## Inspect files and work with VMs
+    nue inspect --limits        See the active controls and limits
+    nue inspect type FILE       Identify a file format
+    nue inspect hash FILE       Calculate sha256
+    nue inspect elf FILE        Read ELF headers and segments
+    nue inspect pe FILE         Read PE headers and imports
+    nue inspect disasm FILE     Disassemble supported inputs
+    nue inspect hex FILE        Display the first 4096 bytes
+    nue inspect jar FILE        Show Java archive entries
+    nue inspect pcap FILE       Read a local packet capture
+    nue inspect meta FILE       Read file metadata
+    nue tools                   Open the local toolkit shell
+    nue vm run disk.raw         Boot a disposable VM from a trusted raw image
+    nue vm run disk.raw --headless
+    nue vm run disk.raw --kvm   Request hardware virtualization
+
+The original nue-inspect, nue-tools and nue-vm commands are also available.
+Inspection uses a bounded copy. Never launch a file merely to identify it.
+Use trusted fixtures with TCG. The disposable VM has no adapter or shared
+home and discards guest changes. Stronger isolation needs its own validation.
+
+## Appearance and preferences
+    nue theme list              List installed palettes
+    nue theme NAME              Apply a palette
+    nue theme frame             List frame styles
+    nue theme frame NAME        Apply a frame style
+    nue prefs status            View effective preferences
+    nue prefs export FILE       Write a portable settings file
+    nue prefs preview FILE      Review a settings import
+    nue prefs apply FILE        Apply that import
+    nue prefs undo              Undo the previous import or reset
+    nue prefs reset FIELD       Restore one default
+    nue prefs repair            Preserve malformed settings and restore defaults
+    nue prefs work-prefix       Show the effective terminal prefix
+
+nue-theme and nue-preferences remain available. Set NUE_LOGIN_ART=text in
+~/.bashrc for a text-only login. The approved kiwi also falls back to text
+automatically on narrow consoles.
+
+## Packages and offline updates
+    pkg search TERM
+    pkg info CATEGORY/PACKAGE
+    pkg preview install --binary CATEGORY/PACKAGE
+    pkg install --binary CATEGORY/PACKAGE
+    pkg install --source CATEGORY/PACKAGE
+    pkg preview remove CATEGORY/PACKAGE
+    pkg remove CATEGORY/PACKAGE
+
+Package previews use local package data. Changes require the root console
+and use existing signed binaries or local source inputs. Portage handles
+dependency resolution and verification. `pkg update` reports the disabled
+network profile. Live is replaced by a verified full ISO. Personal signed
+image trials are a separate offline operator workflow.
+
+## Networking and nmtui
+    net status                  Read offline policy observations
+    net manager                 See the install-time network manager choice
+    net offline                 Reapply the offline rules from the root console
+    ip -br link                 List interfaces and link state
+    ip -br addr                 List IPv4 and IPv6 addresses
+    ip route                   Show the IPv4 routing table
+    ip -6 route                Show the IPv6 routing table
+    ss -lntu                   See local TCP and UDP listeners
+
+The installer offers offline, NetworkManager with nmtui, or OpenRC netifrc.
+The selection records a preference. Manager services stay disabled and the
+firewall keeps default-deny traffic for IPv4 and IPv6. nmtui needs a running
+NetworkManager daemon before it can manage connections. A future supported
+egress policy can enable a manager after its traffic has been tested.
+`net updates`, `net codex` and `net claude` are currently disabled.
+
+## Install nue personal
+The installer targets a dedicated blank disk in an offline x86-64 UEFI VM.
+Use an installer-capable Live ISO from this source and the host runner's
+`install` mode. The runner marks the one disposable install disk for review.
+The wizard shows the device, size, proposed automatic partitions, username,
+hostname, timezone and network manager. It asks for a local password without
+echo and asks you to type a confirmation naming the selected disk.
+
+On the Live boot menu choose 3 recovery / install. `setup --preview` shows the
+eligible disk without writing. `setup --install` starts the wizard. Quit
+with ctrl+c before confirming if anything looks wrong. After the install
+finishes, shut down, remove the ISO and boot the installed disk. Sign in as
+the new account and type setup for the first-session guide.
+
+Physical installation, manual partitioning, encryption and Secure Boot have
+separate test milestones. Keep a current backup and use a fresh VM disk.
+
+## Status, recovery and AI previews
+    nue status --version        Build, kernel and manager versions
+    nue status --profile        Current profile
+    nue status --inventory      Versions and licenses recorded at assembly
+    nue status --inventory assets
+    nue status --support        Preview an allowlisted local support report
+    nue status --audit          Compare with the assembled security baseline
+    nue status --boot-history   Check kernel and initramfs pairs
+    nue status --health BUILD_ID INVENTORY_SHA256
+
+The equivalent long name is nue-status. The boot menu has local recovery
+and diagnostics. Keep the VM disconnected while using them. If the offline
+policy fails, select local recovery and inspect the rules and trusted
+backup before rebooting. the bundled reference is
+`/usr/local/share/nue/recovery.nft`. on a trusted personal disk, inspect it
+and run `nft -c -f /usr/local/share/nue/recovery.nft` before restoring it to
+`/etc/nue/offline.nft`. run `net offline` to reload and verify with
+`net status`. use `sync` before `reboot -f` from local recovery. `nue-check`,
+under /usr/local/libexec, checks key components. `nue-login-banner` prints
+the login text and approved artwork.
+
+On Personal, `nue ai codex --version` and `nue ai claude --help` are local
+previews when the relevant CLI is available. `nue-ai install-claude DIRECTORY`
+accepts the documented offline verified kit. No account is required for a
+preview. Cloud tools can send prompts and selected workspace data when
+connected. Those profiles remain disabled in the offline build.
+
+## Linux command reference
+Use `command -v NAME` to check availability, `NAME --help` for command
+options, `help cd` for Bash built-ins, and `man NAME` for available local
+manuals. `nue commands TERM` searches the installed executable names.
+
+Navigation    pwd, cd, ls, tree (when installed), find, stat, realpath
+Read and edit cat, less, head, tail, wc, grep, sed, awk, nano, mc
+Files         mkdir, touch, cp -i, mv -i, rm -i, ln, chmod, chown, file
+Text and logs sort, uniq, cut, tr, diff, cmp, dmesg, tail -f, logger
+Space         df -h, du -sh, lsblk -f, findmnt, mount, umount
+Archives      tar -tf, unzip -l, gzip, xz, zstd, sha256sum
+Processes     ps, top, free -h, uptime, jobs, fg, bg, kill
+Inspection    readelf, objdump, hexdump, strings, exiftool, tcpdump -r
+System        uname -a, id, groups, env, date, rc-status, rc-service
+Packages      emerge --info, emerge --pretend, portageq
+Shell         history, type, printf, test, clear, exit
+
+Quote paths that contain spaces. Use `--` before filenames where supported.
+Preview archive contents, disk targets and removal commands before making
+changes. Open an unknown file with the bounded inspection command first.

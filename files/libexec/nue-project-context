@@ -1,0 +1,15 @@
+#!/bin/sh
+# Parse the local launcher's three fields, with no shell evaluation.
+nue_prepare_project() {
+    nue_context=$(nue-project _launch "$@") || {
+        nue_result=$?
+        [ "$nue_result" = 3 ] && exit 0
+        exit "$nue_result"
+    }
+    nue_tab=$(printf '\t')
+    NUE_PROJECT_QUIET=${nue_context%%"$nue_tab"*}
+    nue_selection=${nue_context#*"$nue_tab"}
+    NUE_PROJECT_NAME=${nue_selection%%"$nue_tab"*}
+    NUE_PROJECT_DIR=${nue_selection#*"$nue_tab"}
+    export NUE_PROJECT_QUIET NUE_PROJECT_NAME NUE_PROJECT_DIR
+}

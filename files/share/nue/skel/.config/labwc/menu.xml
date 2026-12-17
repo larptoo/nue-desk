@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<openbox_menu>
+  <!-- the applications entry is a pipe menu built from the same catalog as the launcher and the desktop -->
+  <menu id="nue-applications" label="applications" execute="nue-workbench menu" />
+  <menu id="root-menu" label="nue">
+    <item label="terminal       super+enter"><action name="Execute" command="foot" /></item>
+    <item label="files          super+f"><action name="Execute" command="nue-workbench files" /></item>
+    <item label="manual"><action name="Execute" command="nue-workbench manual" /></item>
+    <menu id="nue-applications" />
+    <item label="launcher…      super+space"><action name="Execute" command="nue-workbench run" /></item>
+    <item label="settings…      super+c"><action name="Execute" command="nue-workbench settings" /></item>
+    <item label="task monitor   super+m"><action name="Execute" command="nue-workbench monitor" /></item>
+    <separator />
+    <item label="workspace i    super+1"><action name="GoToDesktop" to="i" /></item>
+    <item label="workspace ii   super+2"><action name="GoToDesktop" to="ii" /></item>
+    <item label="workspace iii  super+3"><action name="GoToDesktop" to="iii" /></item>
+    <item label="workspace iv   super+4"><action name="GoToDesktop" to="iv" /></item>
+    <separator />
+    <item label="leave desktop  super+shift+e"><action name="Exit" /></item>
+  </menu>
+</openbox_menu>
