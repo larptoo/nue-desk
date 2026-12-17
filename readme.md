@@ -58,11 +58,11 @@ configs you never changed are updated too. ones you changed are kept.
 
 ## cursor themes
 
-super+c → Cursor lists the Xcursor themes installed on your machine. For the optional Windows 95/98 set,
-import your own copy of `win-95-98.zip` as your regular user:
+super+c → Cursor lists the Xcursor themes installed on your machine. The public desktop repository includes
+the optional `win-95-98.zip` from RW Designer. Run `desk update` to get it, then import it as your regular user:
 
 ```sh
-nue-theme import-win95 ~/Downloads/win-95-98.zip
+nue-theme import-win95 ~/nue-desk/win-95-98.zip
 ```
 
 Select `win95` in settings, then exit and restart `desk` to apply it to the compositor and new terminals.
