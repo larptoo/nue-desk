@@ -1,0 +1,84 @@
+#!/usr/bin/python3 -I
+"""lock the screen with swaylock, drawn like a nue window: one framed box saying the desktop is locked, in the
+chosen palette and nue std. the typing ring appears in the box only while a password is being typed."""
+import os
+from pathlib import Path
+from runpy import run_path
+import shutil
+import sys
+
+import cairo
+
+THEMES = run_path("/usr/local/libexec/nue-themes.py")
+SIZE = 3840, 2160              # centered on each screen, so the box is always in the middle
+BOX, TITLE, PX = (640, 248), 24, 16   # the box, its title strip and the font, in pixels
+
+
+def palette():
+    themes = THEMES["catalog"]()
+    return themes[THEMES["settings"](themes)["colorway"]]
+
+
+def rgb(color):
+    return tuple(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def picture(colors, path):
+    surface = cairo.ImageSurface(cairo.FORMAT_RGB24, *SIZE)
+    c = cairo.Context(surface)
+    options = cairo.FontOptions()
+    options.set_antialias(cairo.ANTIALIAS_NONE)   # nue std is a pixel font: no blur
+    c.set_font_options(options)
+    c.select_font_face("Nue Std")
+    c.set_font_size(PX)
+    c.set_source_rgb(*rgb(colors["field"]))
+    c.paint()
+    left, top = (SIZE[0] - BOX[0]) // 2, (SIZE[1] - BOX[1]) // 2
+    c.set_source_rgb(*rgb(colors["frame"]))
+    c.rectangle(left - 4, top - 4, BOX[0] + 8, BOX[1] + 8)
+    c.fill()
+    c.set_source_rgb(*rgb(colors["title"]))
+    c.rectangle(left, top, BOX[0], TITLE)
+    c.fill()
+    c.set_source_rgb(*rgb(colors["title_ink"]))   # MENU in reverse, as on every window
+    c.rectangle(left, top, c.text_extents("MENU").x_advance + 8, TITLE - 2)
+    c.fill()
+    c.set_source_rgb(*rgb(colors["paper"]))
+    c.rectangle(left, top + TITLE, BOX[0], BOX[1] - TITLE)
+    c.fill()
+
+    def text(words, y, color, middle=True, x=0):
+        c.set_source_rgb(*rgb(color))
+        width = c.text_extents(words).x_advance
+        c.move_to(left + (BOX[0] - width) // 2 if middle else left + x, y)
+        c.show_text(words)
+
+    text("MENU", top + 18, colors["title"], middle=False, x=4)
+    text("Locked", top + 18, colors["title_ink"])
+    text("nue is locked.", top + TITLE + 30, colors["text"])
+    text("type your password and press enter.", top + TITLE + 50, colors["text"])
+    surface.write_to_png(str(path))
+
+
+def main():
+    if not shutil.which("swaylock"):
+        sys.exit("nue-lock: swaylock is not installed")
+    colors = palette()
+    run = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
+    image = run / "nue-lock.png"
+    picture(colors, image)
+    hexes = {role: color.lstrip("#") for role, color in colors.items()}
+    clear = "00000000"
+    argv = ["swaylock", "--daemonize", "--image", str(image), "--scaling", "center", "--color", hexes["field"],
+            "--ignore-empty-password", "--show-failed-attempts", "--hide-keyboard-layout",
+            "--font", "Nue Std", "--font-size", str(PX), "--indicator-radius", "34", "--indicator-thickness", "4",
+            "--line-color", clear, "--separator-color", clear, "--key-hl-color", hexes["ink"],
+            "--bs-hl-color", hexes["warm"]]
+    for state, ring in (("", "frame"), ("-ver", "selection"), ("-wrong", "warm"), ("-clear", "frame")):
+        argv += [f"--inside{state}-color", hexes["paper"], f"--ring{state}-color", hexes[ring],
+                 f"--text{state}-color", hexes["text"]]
+    os.execvp("swaylock", argv)
+
+
+if __name__ == "__main__":
+    main()

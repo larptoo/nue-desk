@@ -1,7 +1,8 @@
 #!/usr/bin/python3 -I
 """the desk status line and task monitor, read from /proc once a second. waybar shows each json line.
 
-top   date, time, free memory in hex, each cpu's load, disk activity and the network profile
+top   date, time, free memory in hex, each cpu's load, disk activity, the network, and where the machine has
+      them the volume, screen brightness and battery
 body  per-cpu load and context switches, the busiest task last seen on each cpu, kernel counters
 tail  memory, swap, open files, and disk reads and writes. it shares a line with the task buttons
 
@@ -113,8 +114,84 @@ def paint(text, color, background=None):
     return f'<span color="{color}"{shade}>{escape(text)}</span>'
 
 
+def run(*argv):
+    try:
+        return subprocess.run(argv, text=True, capture_output=True, timeout=2, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def wifi():
+    """on another gentoo, without nue's network profile: the wifi name and signal, wired, or off."""
+    wired = None
+    for link in sorted(Path("/sys/class/net").glob("*")):
+        try:
+            up = (link / "operstate").read_text().strip() == "up"
+        except OSError:
+            continue
+        if not up or link.name == "lo":
+            continue
+        if not (link / "wireless").exists():
+            wired = wired or "wired"
+            continue
+        signal = ""
+        try:
+            for line in Path("/proc/net/wireless").read_text().splitlines()[2:]:
+                name, _, rest = line.partition(":")
+                if name.strip() == link.name:
+                    signal = f" {min(100, round(float(rest.split()[1].rstrip('.')) * 100 / 70))}%"
+        except (OSError, ValueError, IndexError):
+            pass
+        found = run("iw" if Path("/usr/bin/iw").exists() else "/usr/sbin/iw", "dev", link.name, "link") or ""
+        names = [line.split(":", 1)[1].strip() for line in found.splitlines() if line.strip().startswith("SSID:")]
+        return (names[0][:24] if names else link.name) + signal
+    return wired or "off"
+
+
+def volume():
+    """the output volume in percent, M when muted, or none without a sound server or mixer."""
+    found = run("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")
+    if found and found.startswith("Volume:"):
+        return "M" if "MUTED" in found else str(round(float(found.split()[1]) * 100))
+    found = run("pactl", "get-sink-volume", "@DEFAULT_SINK@")
+    if found and "%" in found:
+        if "yes" in (run("pactl", "get-sink-mute", "@DEFAULT_SINK@") or ""):
+            return "M"
+        return next(word for word in found.split() if word.endswith("%"))[:-1]
+    found = run("amixer", "get", "Master") or ""
+    for line in found.splitlines():
+        if "[" in line and "%]" in line:
+            return "M" if "[off]" in line else line.split("[", 1)[1].split("%", 1)[0]
+    return None
+
+
+def brightness():
+    for light in sorted(Path("/sys/class/backlight").glob("*")):
+        try:
+            return str(round(100 * int((light / "brightness").read_text()) / int((light / "max_brightness").read_text())))
+        except (OSError, ValueError, ZeroDivisionError):
+            continue
+    return None
+
+
+def battery():
+    """charge in percent, + while charging. ! below 15% so low charge never depends on color alone."""
+    for supply in sorted(Path("/sys/class/power_supply").glob("*")):
+        try:
+            if (supply / "type").read_text().strip() != "Battery":
+                continue
+            charge = int((supply / "capacity").read_text())
+            status = (supply / "status").read_text().strip()
+        except (OSError, ValueError):
+            continue
+        return charge, f"{charge}{'+' if status == 'Charging' else ''}{'!' if charge < 15 and status != 'Charging' else ''}"
+    return None
+
+
 def network():
-    """the profile as one sign: ⊘ offline, ! a check failed, ? not yet known."""
+    """the profile as one sign: ⊘ offline, ! a check failed, ? not yet known. elsewhere the wifi or wire."""
+    if not Path("/usr/local/bin/nue-status").exists():
+        return wifi()
     try:
         label = subprocess.run(["/usr/local/bin/nue-status", "--panel"], text=True, capture_output=True,
                                timeout=2, check=True).stdout.strip()
@@ -144,8 +221,20 @@ def top_line(state, palette, settings):
     state.update(cpus=now, disks=seen)
     stamp = time.strftime("%a %m/%d %H:%M:%S") if settings.get("clock", True) else ""
     free = memory().get("MemAvailable", 0)
+    extra = []
+    level = volume()
+    if level is not None:
+        extra.append(escape(f"VOL:{level}"))
+    light = brightness()
+    if light is not None:
+        extra.append(escape(f"LCD:{light}"))
+    charge = battery()
+    if charge is not None:
+        extra.append(paint(f"BAT:{charge[1]}", palette["warm"]) if charge[1].endswith("!")
+                     else escape(f"BAT:{charge[1]}"))
+    net = state["net"]
     return (f"{escape(stamp)} Mem:{free:010X} CPU{''.join(loads)} {' '.join(letters)} "
-            f"NET{escape(state['net'])}")
+            f"NET{escape(net if len(net) == 1 else ':' + net)}" + "".join(" " + part for part in extra))
 
 
 def body_lines(state, palette, settings):

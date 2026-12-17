@@ -76,6 +76,16 @@ Drag a desktop icon to move it. In the launcher, ctrl+d puts an
 application on the desktop. In a terminal, F7 types random words and
 fetch shows the nue logo.
 
+Super+/ lists every key. Super+B opens the web browser, Super+V the
+clipboard history and Super+L locks the screen, which also happens after
+ten idle minutes and before sleep. Print saves a screenshot to ~/Pictures
+and Super+Shift+S one of an area you drag. Super+arrows snap a window to
+a half, and two in a row to a quarter. Super+Alt+arrows give thirds and
+the middle, Super+X maximizes, Super+Shift+F is fullscreen, Super+H
+minimizes and Super+R undoes a snap. Hold Super while dragging a window
+to drop it on a third. The volume, brightness and media keys work, and
+the status line shows volume, brightness and battery where they exist.
+
 In Files, ctrl+1 and ctrl+2 choose details and icons. Ctrl+L enters a path,
 Backspace goes up, Alt+Left and Alt+Right navigate history, and ctrl+f
 filters names. Enter opens a directory or inspects a regular file. Use the

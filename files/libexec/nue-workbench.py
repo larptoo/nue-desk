@@ -1912,8 +1912,203 @@ class Desk:
         self.build(self.shown)
 
 
+KEY_NAMES = {"W": "super", "S": "shift", "C": "ctrl", "A": "alt", "Return": "enter", "Escape": "esc",
+             "slash": "/", "Print": "print screen", "BackSpace": "backspace", "Tab": "tab", "space": "space",
+             "XF86AudioRaiseVolume": "volume up key", "XF86AudioLowerVolume": "volume down key",
+             "XF86AudioMute": "mute key", "XF86AudioMicMute": "mic mute key", "XF86AudioPlay": "play key",
+             "XF86AudioPause": "pause key", "XF86AudioNext": "next track key", "XF86AudioPrev": "previous track key",
+             "XF86AudioStop": "stop key", "XF86MonBrightnessUp": "brightness up key",
+             "XF86MonBrightnessDown": "brightness down key"}
+COMMANDS = {"foot": "terminal", f"{SELF} files": "files", "nue-workbench files": "files",
+            "nue-workbench run": "launcher", "nue-workbench settings": "settings",
+            "nue-workbench monitor": "task monitor", "nue-workbench keys": "this list of keys",
+            "nue-workbench clips": "clipboard history", "nue-lock": "lock the screen",
+            "nue-key browser": "web browser", "nue-key shot screen": "screenshot of the whole screen",
+            "nue-key shot area": "screenshot of an area you drag", "nue-key volume up": "volume up",
+            "nue-key volume down": "volume down", "nue-key volume mute": "mute or unmute",
+            "nue-key volume mic": "mute or unmute the microphone", "nue-key brightness up": "brighter screen",
+            "nue-key brightness down": "dimmer screen", "nue-key media play": "play or pause",
+            "nue-key media next": "next track", "nue-key media previous": "previous track",
+            "nue-key media stop": "stop playing"}
+REGIONS = {"left-third": "the left third", "middle-third": "the middle third", "right-third": "the right third",
+           "left-two-thirds": "the left two thirds", "right-two-thirds": "the right two thirds",
+           "middle": "the middle of the screen"}
+BUILT_IN = [("alt+tab", "next window"), ("super+drag", "move a window"),
+            ("drag to an edge", "half the screen. a corner: a quarter. the top: maximized"),
+            ("hold super, drag", "drop on a third or the middle of the screen")]
+
+
+def labwc_rc():
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    for place in (config / "labwc", Path("/etc/skel/.config/labwc"), SHARE / "skel/.config/labwc"):
+        if (place / "rc.xml").is_file():
+            return place / "rc.xml"
+    return None
+
+
+def key_name(key):
+    *mods, last = key.split("-")
+    return "+".join([KEY_NAMES.get(mod, mod.lower()) for mod in mods] + [KEY_NAMES.get(last, last.lower())])
+
+
+def key_meaning(action):
+    """(group, words) for one labwc action."""
+    name, get = action.get("name", ""), action.get
+    if name == "Execute":
+        command = " ".join(get("command", "").split())
+        words = COMMANDS.get(command, f"run {command}")
+        return ("system" if command.startswith(("nue-key", "nue-lock")) and "browser" not in command
+                else "programs"), words
+    if name in ("GoToDesktop", "SendToDesktop"):
+        to = get("to", "")
+        place = {"right": "the next workspace", "left": "the previous workspace"}.get(to, f"workspace {to}")
+        return "workspaces", ("go to " if name == "GoToDesktop" else "send the window to ") + place
+    if name == "SnapToEdge":
+        side = {"up": "top", "down": "bottom"}.get(get("direction", ""), get("direction", ""))
+        return "windows", f"{side} half" + (", or a quarter" if get("combine") == "yes" else "")
+    if name in ("SnapToRegion", "ToggleSnapToRegion"):
+        return "windows", REGIONS.get(get("region", ""), get("region", ""))
+    if name == "MoveRelative":
+        x, y = int(get("x", "0")), int(get("y", "0"))
+        return "windows", "move the window " + ("left" if x < 0 else "right" if x > 0 else "up" if y < 0 else "down")
+    if name == "ResizeRelative":
+        right, bottom = int(get("right", "0")), int(get("bottom", "0"))
+        return "windows", "make the window " + ("narrower" if right < 0 else "wider" if right > 0
+                                                 else "shorter" if bottom < 0 else "taller")
+    if name == "ShowMenu":
+        return "windows", "the window menu" if get("menu") == "client-menu" else "the main menu"
+    simple = {"Close": "close the window", "Iconify": "minimize the window", "ToggleMaximize": "maximize or restore",
+              "ToggleFullscreen": "fullscreen or back", "UnSnap": "back to the size before snapping",
+              "Exit": "leave the desktop", "NextWindow": "next window"}
+    return ("system" if name == "Exit" else "windows"), simple.get(name, name.lower())
+
+
+def key_list(path):
+    """[(group, keys, words)] from rc.xml, in file order within each group."""
+    groups = {"programs": [], "windows": [], "workspaces": [], "system": []}
+    for bind in ElementTree.parse(path).getroot().iter("keybind"):
+        actions = bind.findall("action")
+        if actions:
+            group, words = key_meaning(actions[0])
+            groups[group].append((key_name(bind.get("key", "")), words))
+    groups["built in"] = BUILT_IN
+    return [(group, keys, words) for group, rows in groups.items() for keys, words in rows]
+
+
+def keys_window(app):
+    """every keyboard shortcut, read from the labwc config the desktop uses, so it never goes stale."""
+    window = Gtk.ApplicationWindow(application=app, title="keys", default_width=980, default_height=600)
+    body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, border_width=6)
+    window.add(body)
+    path = labwc_rc()
+    try:
+        rows = key_list(path) if path else []
+    except (OSError, ElementTree.ParseError) as error:
+        rows, problem = [], f"cannot read {path}: {error}"
+    else:
+        problem = "" if path else "no labwc rc.xml found"
+    width = max((len(keys) for _, keys, _ in rows), default=0) + 2
+    lines, group = [], None
+    for name, keys, words in rows:
+        if name != group:
+            lines += ["" if group else None, name.upper()]
+            group = name
+        lines.append(f"  {keys:<{width}}{words}")
+    text = text_view("\n".join(line for line in lines if line is not None) or problem, wrap=False)
+    page = inset(text)
+    page.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    body.pack_start(page, True, True, 0)
+    note = static_text(f"from {path}   esc closes" if path else problem)
+    note.set_name("note")
+    body.pack_start(note, False, False, 0)
+    window.connect("key-press-event", lambda _, event: event.keyval == Gdk.KEY_Escape and (window.close() or True))
+    window.show_all()
+    text.grab_focus()
+
+
+def clips_window(app):
+    """clipboard history: enter copies the chosen text again, delete forgets it."""
+    clips = run_path("/usr/local/libexec/nue-clips.py")
+    window = Gtk.ApplicationWindow(application=app, title="clipboard", default_width=640, default_height=430)
+    body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, border_width=6)
+    window.add(body)
+    rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+    rows.get_accessible().set_name("copied text, newest first")
+    body.pack_start(inset(rows), True, True, 0)
+    note = static_text("")
+    note.set_name("note")
+    body.pack_start(note, False, False, 0)
+
+    def chosen():
+        row = rows.get_selected_row()
+        return row.text if row else None
+
+    def refresh():
+        for row in rows.get_children():
+            rows.remove(row)
+        for text in clips["entries"]():
+            first = text.strip().splitlines()[0]
+            more = text.strip().count("\n")
+            label = static_text((first[:76] + "…" if len(first) > 77 else first)
+                                + (f"   (+{more} line{'s' if more > 1 else ''})" if more else ""))
+            label.set_ellipsize(Pango.EllipsizeMode.END)
+            row = Gtk.ListBoxRow()
+            row.text = text
+            row.add(label)
+            rows.add(row)
+        rows.show_all()
+        if rows.get_row_at_index(0):
+            rows.select_row(rows.get_row_at_index(0))
+            rows.get_row_at_index(0).grab_focus()
+        if not shutil.which("wl-paste"):
+            note.set_text("install wl-clipboard to keep a history")
+        else:
+            note.set_text("enter copies   delete forgets   esc closes" if rows.get_children()
+                          else "nothing copied yet this session")
+
+    def copy(text=None):
+        text = text or chosen()
+        if text is None or not shutil.which("wl-copy"):
+            return
+        subprocess.run(["wl-copy"], input=text.encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       check=False)
+        window.close()
+
+    def forget(text=None):
+        text = text or chosen()
+        if text is not None:
+            clips["remove"](text)
+            refresh()
+
+    def key(_, event):
+        if event.keyval == Gdk.KEY_Escape:
+            window.close()
+        elif event.keyval == Gdk.KEY_Delete:
+            forget()
+        else:
+            return False
+        return True
+
+    actions = Gtk.Box(spacing=4)
+    actions.pack_end(button("_cancel", window.close), False, False, 0)
+    actions.pack_end(button("_copy", copy), False, False, 0)
+    actions.pack_start(button("_forget", forget), False, False, 0)
+    actions.pack_start(button("forget _all", lambda: (clips["clear"](), refresh())), False, False, 0)
+    body.pack_end(actions, False, False, 0)
+    rows.connect("row-activated", lambda _, row: copy(row.text))
+    window.connect("key-press-event", key)
+    window.show_all()
+    refresh()
+
+
 def desktop(app):
     settings = COLORS["settings"](COLORWAYS)
+    # helpers that live as long as the session: lock after ten idle minutes and before sleep (a closed lid),
+    # and the clipboard history behind super+v. each is skipped when its tool is not installed
+    if shutil.which("swayidle"):
+        start(["swayidle", "-w", "timeout", "600", "nue-lock", "before-sleep", "nue-lock"])
+    if shutil.which("wl-paste"):
+        start(["wl-paste", "--type", "text", "--watch", "/usr/local/libexec/nue-clips.py", "store"])
     Desk(app, settings)
     if not panel(app, settings):
         fallback_panel(app, settings)
@@ -1927,7 +2122,7 @@ def main():
     args = sys.argv[1:]
     task = args[0] if args else "files"
     tasks = {"desktop": desktop, "manual": manual, "run": launcher, "settings": settings_window,
-             "monitor": toggle_monitor,
+             "monitor": toggle_monitor, "keys": keys_window, "clips": clips_window,
              "appearance": settings_window, "projects": projects, "results": project_results}
     if task == "menu" and len(args) == 1:
         print(pipe_menu())
@@ -1936,7 +2131,7 @@ def main():
     if (task not in {*tasks, *with_argument} or len(args) > with_argument.get(task, 1)
             or (task == "launch" and len(args) != 2)):
         raise SystemExit("usage: nue-workbench desktop|files [directory]|launch ID|menu|manual|run|"
-                         "settings|monitor|projects|results")
+                         "settings|monitor|keys|clips|projects|results")
     app = Gtk.Application(application_id=f"systems.nue.{task}", flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def activate(application):

@@ -2,8 +2,26 @@
 set -eu
 fail() { printf 'desk: %s\n' "$*" >&2; exit 1; }
 if [ "$#" = 1 ] && { [ "$1" = --help ] || [ "$1" = -h ]; }; then
-    echo 'usage: desk [--project NAME | --projects | --fresh] [--quiet]'
+    echo 'usage: desk [--project NAME | --projects | --fresh] [--quiet] | desk update'
     echo 'start the graphical desktop. super+shift+e returns to the shell.'
+    echo 'desk update gets the newest nue-desk from its repository and installs it.'
+    exit 0
+fi
+if [ "$#" = 1 ] && [ "$1" = update ]; then
+    # nue-desk installs record the folder they were installed from. nue itself updates as a whole system
+    source=$(cat /usr/local/share/nue/desk-source 2>/dev/null) && [ -d "$source/.git" ] ||
+        fail 'desk update works where nue-desk was installed from its git folder'
+    cd -- "$source" || fail "cannot open $source"
+    before=$(git rev-parse HEAD) || fail "$source is not a git folder"
+    git pull --ff-only --quiet || fail "git pull failed in $source. local changes there? see git status"
+    if [ "$(git rev-parse HEAD)" = "$before" ]; then
+        echo 'desk: already up to date'
+        exit 0
+    fi
+    git log --format='  %s' "$before..HEAD"
+    if command -v sudo >/dev/null; then sudo ./install.sh; else doas ./install.sh; fi || fail 'install failed'
+    [ -z "${LABWC_PID:-}" ] || labwc --reconfigure 2>/dev/null || :
+    echo 'desk: updated. leave and start desk again (super+shift+e) to use everything new.'
     exit 0
 fi
 [ "$(id -u)" != 0 ] || fail 'sign in as a regular user'

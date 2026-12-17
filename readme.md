@@ -15,7 +15,7 @@ cd nue-desk
 sudo ./install.sh
 ```
 
-emerge asks once before it builds labwc, waybar, foot, gtk-layer-shell and pygobject. say yes. afterwards sign in on
+emerge asks once before it builds labwc, waybar, foot, swaylock, grim and the rest. say yes. afterwards sign in on
 tty1 (ctrl+alt+f1) and the desktop opens by itself. super+shift+e comes back to the shell.
 
 the installer:
@@ -28,20 +28,34 @@ the installer:
 - turns on elogind if it is installed and off
 
 `sudo ./install.sh --dry-run` shows all of that without changing anything. `sudo ./install.sh --remove` takes the
-files and the shell blocks back out. packages stay. `git pull && sudo ./install.sh` updates.
+files and the shell blocks back out. packages stay.
 
 ## keys
 
+super+/ lists every key, read from your labwc config. the main ones:
+
 | key | does |
 | --- | --- |
-| super+enter | terminal |
-| super+f | files |
-| super+space | run a program |
-| super+c | settings: palette, wallpaper, cursor, scale, terminal size |
-| super+m | task monitor |
+| super+enter, super+f, super+b | terminal, files, browser |
+| super+space | launcher |
+| super+v | clipboard history (kept in memory until you sign out) |
+| super+l | lock the screen. it also locks after ten idle minutes and before sleep |
+| print, super+shift+s | screenshot of the screen or of an area, saved to ~/Pictures and copied |
+| super+arrows | snap to a half. two in a row make a quarter: super+left, then super+up |
+| super+alt+left/up/right, super+alt+down | thirds, and the middle of the screen |
+| super+alt+shift+left/right | two thirds |
+| super+x, super+shift+f, super+h, super+r | maximize, fullscreen, minimize, back to the old size |
+| super+1–4, super+tab | workspaces i to iv, next workspace |
+| super+c, super+m | settings, task monitor |
 | super+shift+e | leave the desktop |
 
-the field manual (`/usr/local/share/nue/field-manual.txt`) lists the rest.
+the laptop's volume, mute, brightness and media keys work, and the status line shows volume, brightness,
+battery and wifi. drag a window to an edge or corner to snap it, or hold super while dragging to drop it on a third.
+
+## updates
+
+`desk update` pulls the newest version into the folder you cloned and runs the installer again. labwc and foot
+configs you never changed are updated too. ones you changed are kept.
 
 ## what it leaves alone
 

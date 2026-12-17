@@ -1,0 +1,86 @@
+#!/bin/sh
+# what the desktop's hardware and helper keys do. each tool is optional: a missing one makes its key do nothing.
+# the status line shows the result, so there are no notifications.
+set -u
+step=5
+have() { command -v "$1" >/dev/null 2>&1; }
+
+volume() {   # up | down | mute | mic
+    if have wpctl && wpctl status >/dev/null 2>&1; then
+        case $1 in
+            up) wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ "$step%+" ;;
+            down) wpctl set-volume @DEFAULT_AUDIO_SINK@ "$step%-" ;;
+            mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+            mic) wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle ;;
+        esac
+    elif have pactl && pactl info >/dev/null 2>&1; then
+        case $1 in
+            up) pactl set-sink-volume @DEFAULT_SINK@ "+$step%" ;;
+            down) pactl set-sink-volume @DEFAULT_SINK@ "-$step%" ;;
+            mute) pactl set-sink-mute @DEFAULT_SINK@ toggle ;;
+            mic) pactl set-source-mute @DEFAULT_SOURCE@ toggle ;;
+        esac
+    elif have amixer; then
+        case $1 in
+            up) amixer -q set Master "$step%+" unmute ;;
+            down) amixer -q set Master "$step%-" ;;
+            mute) amixer -q set Master toggle ;;
+            mic) amixer -q set Capture toggle ;;
+        esac
+    fi
+}
+
+brightness() {   # up | down, through elogind so no extra group or tool is needed
+    for dir in /sys/class/backlight/*; do
+        [ -r "$dir/max_brightness" ] || continue
+        max=$(cat "$dir/max_brightness") now=$(cat "$dir/brightness")
+        change=$((max * step / 100)); [ "$change" -gt 0 ] || change=1
+        if [ "$1" = up ]; then now=$((now + change)); else now=$((now - change)); fi
+        [ "$now" -le "$max" ] || now=$max
+        [ "$now" -ge $((max / 100 + 1)) ] || now=$((max / 100 + 1))   # never fully dark
+        gdbus call --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1/session/auto \
+            --method org.freedesktop.login1.Session.SetBrightness backlight "${dir##*/}" "$now" >/dev/null 2>&1 ||
+            printf '%s\n' "$now" >"$dir/brightness" 2>/dev/null
+        return
+    done
+}
+
+shot() {   # screen | area: a png in ~/Pictures, also put on the clipboard
+    have grim || return 0
+    folder=$(xdg-user-dir PICTURES 2>/dev/null) || folder=
+    [ -d "$folder" ] && [ "$folder" != "$HOME" ] || folder=$HOME/Pictures
+    mkdir -p "$folder"
+    file=$folder/screenshot-$(date +%Y%m%d-%H%M%S).png
+    if [ "$1" = area ]; then
+        have slurp || return 0
+        area=$(slurp -d -b 00000060 -c ffffffff -w 2) || return 0   # esc cancels
+        grim -g "$area" "$file" || return 0
+    else
+        grim "$file" || return 0
+    fi
+    ! have wl-copy || wl-copy --type image/png <"$file"
+}
+
+browser() {
+    # shellcheck disable=SC2086
+    if [ -n "${BROWSER:-}" ]; then exec $BROWSER; fi
+    for name in firefox firefox-bin librewolf chromium chromium-browser google-chrome-stable brave-browser \
+                vivaldi qutebrowser epiphany; do
+        if have "$name"; then exec "$name"; fi
+    done
+    have xdg-open && exec xdg-open about:blank
+}
+
+case ${1:-}:${2:-} in
+    volume:up|volume:down|volume:mute|volume:mic) volume "$2" ;;
+    brightness:up|brightness:down) brightness "$2" ;;
+    media:play) ! have playerctl || playerctl play-pause ;;
+    media:next) ! have playerctl || playerctl next ;;
+    media:previous) ! have playerctl || playerctl previous ;;
+    media:stop) ! have playerctl || playerctl stop ;;
+    shot:screen|shot:area) shot "$2" ;;
+    browser:) browser ;;
+    *) echo 'usage: nue-key volume up|down|mute|mic | brightness up|down | media play|next|previous|stop |' >&2
+       echo '       shot screen|area | browser' >&2; exit 2 ;;
+esac
+exit 0

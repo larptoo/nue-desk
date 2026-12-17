@@ -86,7 +86,8 @@ uses='gui-libs/gtk-layer-shell introspection
 dev-python/pygobject cairo
 x11-libs/gtk+:3 wayland'
 atoms='gui-wm/labwc gui-apps/waybar gui-terms/foot gui-libs/gtk-layer-shell dev-python/pygobject dev-python/pycairo
-x11-libs/gtk+:3 sys-apps/dbus'
+x11-libs/gtk+:3 sys-apps/dbus gui-apps/grim gui-apps/slurp gui-apps/swaylock gui-apps/swayidle gui-apps/wl-clipboard
+media-sound/playerctl net-wireless/iw'
 if [ "$packages" = 1 ]; then
     if [ -d /etc/portage/package.use ]; then
         if [ "$(cat /etc/portage/package.use/nue-desk 2>/dev/null)" != "$uses" ]; then
@@ -114,6 +115,15 @@ else
     say '  skipped. needs: '"$(printf '%s' "$atoms" | tr '\n' ' ')"
 fi
 
+# configs the account still has exactly as an earlier install left them are updated with the rest
+unchanged=
+for config in .config/labwc/rc.xml .config/labwc/menu.xml .config/foot/foot.ini; do
+    if [ -f "$home/$config" ] && cmp -s "$home/$config" "/usr/local/share/nue/skel/$config" &&
+       ! cmp -s "$home/$config" "$here/files/share/nue/skel/$config"; then
+        unchanged="$unchanged $config"
+    fi
+done
+
 # 2. files under /usr/local, recorded so --remove can take them out again
 say '2. files under /usr/local'
 conflicts=
@@ -136,13 +146,18 @@ done <"$here/files.list"
 say "  $count files$([ "$mode" = dry ] && echo ' would be') installed: desk, fetch, nue-workbench and what they use"
 if [ "$mode" = apply ]; then
     sed 's|^[0-7]* |/usr/local/|' "$here/files.list" >"$manifest"
+    printf '%s\n' "$here" >/usr/local/share/nue/desk-source   # where desk update pulls from
+    echo /usr/local/share/nue/desk-source >>"$manifest"
     fc-cache -f >/dev/null 2>&1 || :
 fi
 
 # 3. the account's labwc and foot configs: copied only where the account has none
 say "3. desktop configs for $user"
 for config in .config/labwc/rc.xml .config/labwc/menu.xml .config/foot/foot.ini; do
-    if [ -e "$home/$config" ]; then
+    if [ -e "$home/$config" ] && case " $unchanged " in *" $config "*) true ;; *) false ;; esac; then
+        say "  $home/$config: updated (you had not changed it)"
+        [ "$mode" = dry ] || install -m 644 -o "$user" -g "$group" "$here/files/share/nue/skel/$config" "$home/$config"
+    elif [ -e "$home/$config" ]; then
         say "  kept your $home/$config. nue's is /usr/local/share/nue/skel/$config"
     else
         say "  $home/$config"
@@ -216,5 +231,6 @@ if [ "$mode" = dry ]; then
     say 'run it with sudo to install.'
 else
     say "done. sign in as $user on tty1 (ctrl+alt+f1) and the desktop opens. super+shift+e comes back to the shell."
-    say 'fastfetch shows the nue logo in a new shell. sudo ./install.sh --remove takes it all back out.'
+    say 'fastfetch shows the nue logo in a new shell. super+/ lists every key. desk update gets new versions.'
+    say 'sudo ./install.sh --remove takes it all back out.'
 fi

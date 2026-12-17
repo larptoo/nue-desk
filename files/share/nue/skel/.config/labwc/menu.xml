@@ -10,12 +10,15 @@
     <item label="launcher…      super+space"><action name="Execute" command="nue-workbench run" /></item>
     <item label="settings…      super+c"><action name="Execute" command="nue-workbench settings" /></item>
     <item label="task monitor   super+m"><action name="Execute" command="nue-workbench monitor" /></item>
+    <item label="keys…          super+/"><action name="Execute" command="nue-workbench keys" /></item>
+    <item label="clipboard…     super+v"><action name="Execute" command="nue-workbench clips" /></item>
     <separator />
     <item label="workspace i    super+1"><action name="GoToDesktop" to="i" /></item>
     <item label="workspace ii   super+2"><action name="GoToDesktop" to="ii" /></item>
     <item label="workspace iii  super+3"><action name="GoToDesktop" to="iii" /></item>
     <item label="workspace iv   super+4"><action name="GoToDesktop" to="iv" /></item>
     <separator />
+    <item label="lock screen    super+l"><action name="Execute" command="nue-lock" /></item>
     <item label="leave desktop  super+shift+e"><action name="Exit" /></item>
   </menu>
 </openbox_menu>

@@ -15,6 +15,22 @@
     <cornerRadius>0</cornerRadius>
     <dropShadows>no</dropShadows>
   </theme>
+  <!-- drag a window to an edge for half the screen, a corner for a quarter, the top to maximize.
+       hold super (or another modifier) while dragging to drop it on one of the regions below -->
+  <snapping>
+    <range inner="10" outer="10" />
+    <cornerRange>50</cornerRange>
+    <overlay enabled="yes"><delay inner="200" outer="200" /></overlay>
+    <topMaximize>yes</topMaximize>
+  </snapping>
+  <regions>
+    <region name="left-third" x="0%" y="0%" width="33%" height="100%" />
+    <region name="middle-third" x="33%" y="0%" width="34%" height="100%" />
+    <region name="right-third" x="67%" y="0%" width="33%" height="100%" />
+    <region name="left-two-thirds" x="0%" y="0%" width="67%" height="100%" />
+    <region name="right-two-thirds" x="33%" y="0%" width="67%" height="100%" />
+    <region name="middle" x="15%" y="10%" width="70%" height="80%" />
+  </regions>
   <desktops number="4">
     <popupTime>650</popupTime>
     <names><name>i</name><name>ii</name><name>iii</name><name>iv</name></names>
@@ -27,11 +43,42 @@
     <keybind key="W-c"><action name="Execute" command="nue-workbench settings" /></keybind>
     <keybind key="W-m"><action name="Execute" command="nue-workbench monitor" /></keybind>
     <keybind key="W-S-t"><action name="Execute" command="nue-workbench settings" /></keybind>
+    <keybind key="W-b"><action name="Execute" command="nue-key browser" /></keybind>
+    <keybind key="W-v"><action name="Execute" command="nue-workbench clips" /></keybind>
+    <keybind key="W-slash"><action name="Execute" command="nue-workbench keys" /></keybind>
+    <keybind key="W-l"><action name="Execute" command="nue-lock" /></keybind>
+    <keybind key="Print"><action name="Execute" command="nue-key shot screen" /></keybind>
+    <keybind key="W-S-s"><action name="Execute" command="nue-key shot area" /></keybind>
+    <!-- the laptop's own keys. the status line shows the new volume and brightness -->
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="nue-key volume up" /></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="nue-key volume down" /></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="nue-key volume mute" /></keybind>
+    <keybind key="XF86AudioMicMute"><action name="Execute" command="nue-key volume mic" /></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute" command="nue-key brightness up" /></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute" command="nue-key brightness down" /></keybind>
+    <keybind key="XF86AudioPlay"><action name="Execute" command="nue-key media play" /></keybind>
+    <keybind key="XF86AudioPause"><action name="Execute" command="nue-key media play" /></keybind>
+    <keybind key="XF86AudioNext"><action name="Execute" command="nue-key media next" /></keybind>
+    <keybind key="XF86AudioPrev"><action name="Execute" command="nue-key media previous" /></keybind>
+    <keybind key="XF86AudioStop"><action name="Execute" command="nue-key media stop" /></keybind>
     <keybind key="W-q"><action name="Close" /></keybind>
-    <!-- keyboard window control: the window menu, minimize, maximize, move and resize -->
+    <!-- keyboard window control: the window menu, snapping, maximize, fullscreen, minimize, move and resize.
+         super+arrow snaps to a half. a second direction makes it a quarter: super+left, then super+up -->
     <keybind key="A-space"><action name="ShowMenu" menu="client-menu" atCursor="no" /></keybind>
-    <keybind key="W-Down"><action name="Iconify" /></keybind>
-    <keybind key="W-Up"><action name="ToggleMaximize" /></keybind>
+    <keybind key="W-Left"><action name="SnapToEdge" direction="left" combine="yes" /></keybind>
+    <keybind key="W-Right"><action name="SnapToEdge" direction="right" combine="yes" /></keybind>
+    <keybind key="W-Up"><action name="SnapToEdge" direction="up" combine="yes" /></keybind>
+    <keybind key="W-Down"><action name="SnapToEdge" direction="down" combine="yes" /></keybind>
+    <keybind key="W-A-Left"><action name="SnapToRegion" region="left-third" /></keybind>
+    <keybind key="W-A-Up"><action name="SnapToRegion" region="middle-third" /></keybind>
+    <keybind key="W-A-Right"><action name="SnapToRegion" region="right-third" /></keybind>
+    <keybind key="W-A-S-Left"><action name="SnapToRegion" region="left-two-thirds" /></keybind>
+    <keybind key="W-A-S-Right"><action name="SnapToRegion" region="right-two-thirds" /></keybind>
+    <keybind key="W-A-Down"><action name="SnapToRegion" region="middle" /></keybind>
+    <keybind key="W-r"><action name="UnSnap" /></keybind>
+    <keybind key="W-x"><action name="ToggleMaximize" /></keybind>
+    <keybind key="W-S-f"><action name="ToggleFullscreen" /></keybind>
+    <keybind key="W-h"><action name="Iconify" /></keybind>
     <keybind key="W-S-Left"><action name="MoveRelative" x="-24" y="0" /></keybind>
     <keybind key="W-S-Right"><action name="MoveRelative" x="24" y="0" /></keybind>
     <keybind key="W-S-Up"><action name="MoveRelative" x="0" y="-24" /></keybind>
@@ -42,6 +89,8 @@
     <keybind key="W-C-Down"><action name="ResizeRelative" bottom="24" /></keybind>
     <keybind key="W-Escape"><action name="ShowMenu" menu="root-menu" atCursor="no" /></keybind>
     <keybind key="W-S-e"><action name="Exit" /></keybind>
+    <keybind key="W-Tab"><action name="GoToDesktop" to="right" wrap="yes" /></keybind>
+    <keybind key="W-S-Tab"><action name="GoToDesktop" to="left" wrap="yes" /></keybind>
     <keybind key="W-1"><action name="GoToDesktop" to="i" /></keybind>
     <keybind key="W-2"><action name="GoToDesktop" to="ii" /></keybind>
     <keybind key="W-3"><action name="GoToDesktop" to="iii" /></keybind>
