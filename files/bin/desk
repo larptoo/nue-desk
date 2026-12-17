@@ -49,6 +49,7 @@ export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
 nue-theme prepare || printf '%s\n' 'desk: using the existing window theme' >&2
 # the chosen cursor theme. nue's own pixel cursors are drawn at 16 and shown at that size
 cursor=$(nue-theme cursor 2>/dev/null) || cursor=nue
+export XCURSOR_PATH="${XDG_DATA_HOME:-$HOME/.local/share}/icons:${XCURSOR_PATH:-$HOME/.icons:/usr/share/icons:/usr/share/pixmaps:$HOME/.cursors:/usr/share/cursors/xorg-x11:/usr/X11R6/lib/X11/icons}"
 export XCURSOR_THEME="$cursor" XCURSOR_SIZE=16
 umask 077
 log=$XDG_RUNTIME_DIR/nue-session.log

@@ -203,20 +203,30 @@ def encode_xcursor(grid, hot_x, hot_y):
 
 
 def cursor_dir():
-    data_home = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+    data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
     return data_home / "icons/nue"
 
 
 def cursor_themes():
     """nue's cursors and every other cursor theme in the folders xcursor searches."""
     names = {"nue"}
-    for place in (cursor_dir().parent, Path.home() / ".icons", Path("/usr/share/icons")):
+    extra = [Path(part).expanduser() for part in os.environ.get("XCURSOR_PATH", "").split(os.pathsep) if part]
+    for place in (cursor_dir().parent, Path.home() / ".icons", Path("/usr/share/icons"), *extra):
         try:
             names.update(theme.name for theme in place.iterdir() if (theme / "cursors").is_dir()
                          and theme.name != "default" and PREFERENCES["CURSOR_THEME"].fullmatch(theme.name))
         except OSError:
             continue
     return sorted(names, key=lambda name: (name != "nue", name.lower()))
+
+
+def select_cursor(name):
+    if name not in cursor_themes():
+        if name == "win95":
+            raise ValueError("win95 cursor is missing. run: cd ~/nue-desk && sh ./win95")
+        raise ValueError(f"cursor theme {name!r} is missing")
+    PREFERENCES["Preferences"](()).set({"cursor_theme": name})
+    print(f"Selected {name}. Exit and reopen desk to apply it.")
 
 
 def install_cursors(target, path=CURSORS):
@@ -282,8 +292,13 @@ def main(args):
         if not default.is_file():
             aliases = {name: shape[3] for name, shape in cursor_art().items()}
             importer["install_win95"](Path(args[1]).expanduser(), target, aliases, encode_xcursor)
-        PREFERENCES["Preferences"](()).set({"cursor_theme": "win95"})
-        print("Selected win95. Exit and reopen desk to apply it.")
+        select_cursor("win95")
+        return
+    if len(args) == 2 and args[0] == "cursor":
+        select_cursor(args[1])
+        return
+    if args == ["win95"]:
+        select_cursor("win95")
         return
     themes = catalog()
     if not args or args == ["list"]:

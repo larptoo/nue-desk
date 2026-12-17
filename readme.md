@@ -68,7 +68,7 @@ cd ~/nue-desk && git pull --ff-only && sh ./win95
 ```
 
 Exit and restart `desk` to apply it to the compositor and new terminals. To switch back,
-choose another theme under **Cursor**. The import reads the ZIP locally and creates a theme
+choose another theme under **Cursor** or use `nue-theme cursor NAME`. The import reads the ZIP locally and creates a theme
 in your user icon directory. The two cursors that invert the display in Windows use a black
 stroke with a white outline under Xcursor.
 
