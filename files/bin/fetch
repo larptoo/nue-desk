@@ -49,12 +49,34 @@ def root_type():
     return "unknown"
 
 
+def cpu_name(model):
+    """shortened as fastfetch does: no trademarks, no "CPU", no clock or built-in graphics in the name."""
+    model = re.sub(r"\((?:R|TM)\)|\b(?:CPU|Processor)\b|@ *[0-9.]+ *GHz|\bwith \w+ Graphics\b", "", model, flags=re.I)
+    return " ".join(model.split())
+
+
 def processor():
     info = Path("/proc/cpuinfo").read_text().splitlines()
     model = next((line.split(":", 1)[1].strip() for line in info if line.startswith("model name")), "")
     mhz = [float(line.split(":", 1)[1]) for line in info if line.startswith("cpu MHz")]
     speed = f" @ {max(mhz) / 1000:.2f} GHz" if mhz else ""
-    return f"{model or platform.processor()} ({os.cpu_count()}){speed}"
+    return f"{cpu_name(model) or platform.processor()} ({os.cpu_count()}){speed}"
+
+
+def visible(line):
+    return len(re.sub(r"\033\[[0-9;]*m", "", line))
+
+
+def clip(line, width):
+    """the line cut to width columns. color codes are kept, so the colors still end where they should."""
+    out, seen = [], 0
+    for part in re.split(r"(\033\[[0-9;]*m)", line):
+        if part.startswith("\033"):
+            out.append(part)
+        else:
+            out.append(part[:max(0, width - seen)])
+            seen += len(part)
+    return "".join(out)
 
 
 def facts():
@@ -75,7 +97,7 @@ def facts():
 def layout(logos, info, columns, rows):
     """the largest logo that fits the terminal with the details beside it, like fastfetch, or below it.
     one row stays free for the prompt. just the details when even the smallest logo does not fit."""
-    room = max(len(re.sub(r"\033\[[0-9;]*m", "", line)) for line in info)
+    room = max(map(visible, info))
     for logo in sorted(logos, key=len, reverse=True):
         width = max(map(len, logo)) + 3
         if width + room <= columns and max(len(logo), len(info)) < rows:
@@ -172,22 +194,26 @@ def terminal():
 
 
 def fit(logo, info, term):
-    """the picture's pixel size beside the details, or none when it would come out too small to read.
-    never larger than the logo printed as text or HEIGHT rows, and one row stays free for the prompt."""
+    """the picture's pixel size and whether the details go beside it, like fastfetch, or below it: whichever
+    lets the picture be larger, beside on a tie. none when it would come out too small to read. never larger
+    than the logo printed as text or HEIGHT rows, and one row stays free for the prompt."""
     cell_w, cell_h = term["cell"]
-    room = max(len(re.sub(r"\033\[[0-9;]*m", "", line)) for line in info) + 4
+    room = max(map(visible, info)) + 4
     source_w, source_h = max(map(len, logo)) * CELL[0], len(logo) * CELL[1]
-    rows = min(term["rows"] - 1, HEIGHT)
-    scale = min((term["columns"] - room) * cell_w / source_w, rows * cell_h / source_h,
-                cell_w / CELL[0])
-    if len(info) >= term["rows"] or scale * CELL[0] < 3:
+    largest = cell_w / CELL[0]
+    beside = min((term["columns"] - room) * cell_w / source_w,
+                 min(term["rows"] - 1, HEIGHT) * cell_h / source_h, largest) if len(info) < term["rows"] else 0
+    below = min(term["columns"] * cell_w / source_w,                 # picture, a blank row, details, prompt
+                min(term["rows"] - 2 - len(info), HEIGHT) * cell_h / source_h, largest)
+    scale = max(beside, below)
+    if scale * CELL[0] < 3:
         return None
-    return int(source_w * scale), int(source_h * scale)
+    return int(source_w * scale), int(source_h * scale), beside >= below
 
 
 def picture(logo, info, term, table):
-    """the logo as a sixel picture with the details centred beside it."""
-    width, height = fit(logo, info, term)
+    """the logo as a sixel picture with the details centred beside it, or below it."""
+    width, height, beside = fit(logo, info, term)
     ink, paper = term["ink"], term["paper"]
     if paper is None:          # without the paper color only the darker half of the shades can be drawn
         colors = {n: ink for n in range(SHADES // 2, SHADES + 1)}
@@ -195,9 +221,12 @@ def picture(logo, info, term, table):
         colors = {n: tuple(p + (i - p) * n // SHADES for i, p in zip(ink, paper)) for n in range(1, SHADES + 1)}
     pixels = [bytes(px if px in colors else 0 for px in row) for row in shades(logo, table, width, height)]
     rows = math.ceil(height / term["cell"][1])
+    text = "\n" * rows + f"\033[{rows}A\0337" + sixel(pixels, colors) + "\0338"
+    if not beside:             # past the picture, then a blank row, then the details
+        return text + f"\033[{rows}B\n" + "".join(f"{line}\n" for line in info)
     left = math.ceil(width / term["cell"][0]) + 3
     top = max(0, (rows - len(info)) // 2)
-    text = "\n" * rows + f"\033[{rows}A\0337" + sixel(pixels, colors) + "\0338" + (f"\033[{top}B" if top else "")
+    text += f"\033[{top}B" if top else ""
     text += "".join(f"\r\033[{left}C{line}\n" for line in info)
     return text + "\n" * max(0, rows - top - len(info))
 
@@ -208,8 +237,10 @@ def logos(text):
 
 
 def main():
-    info = [f"{BLUE}terminal-first gentoo workstation{PLAIN}", "",
-            *(f"{RED}{key}{PLAIN} {value}" for key, value in facts())]
+    size = shutil.get_terminal_size()
+    info = [clip(line, size.columns) for line in               # never wider than the window, so nothing wraps
+            (f"{BLUE}terminal-first gentoo workstation{PLAIN}", "",
+             *(f"{RED}{key}{PLAIN} {value}" for key, value in facts()))]
     try:
         art = logos(LOGO.read_text(encoding="utf-8"))   # in the palette's own ink
     except (OSError, UnicodeError):
@@ -223,7 +254,6 @@ def main():
         if table:
             sys.stdout.write(picture(art[0], info, term, table))
             return
-    size = shutil.get_terminal_size()
     print("\n".join(layout(art, info, size.columns, size.lines)))
 
 
