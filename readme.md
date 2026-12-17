@@ -53,8 +53,10 @@ battery and wifi. drag a window to an edge or corner to snap it, or hold super w
 
 ## updates
 
-`desk update` pulls the newest version into the folder you cloned and runs the installer again. labwc and foot
-configs you never changed are updated too. ones you changed are kept.
+`desk update` pulls the newest version and installs it. If an earlier update downloaded the files and stopped
+before installation completed, run `desk update` again to finish it. The first release with this behavior can
+be applied manually from the clone with `git pull --ff-only && sudo ./install.sh`.
+Labwc and foot configs you never changed are updated too. Ones you changed are kept.
 
 ## cursor themes
 

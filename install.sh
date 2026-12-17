@@ -29,6 +29,7 @@ done
 say() { printf '%s\n' "$*"; }
 fail() { printf 'nue desk: %s\n' "$*" >&2; exit 1; }
 manifest=/usr/local/share/nue/desk-install.list
+receipt=/usr/local/share/nue/desk-revision
 mark='# >>> nue desk'
 if [ "$mode" != dry ] && [ "$(id -u)" != 0 ]; then
     [ "$mode" = apply ] || fail 'run --remove with sudo or doas'
@@ -79,6 +80,15 @@ say "nue desktop for $(cat /etc/gentoo-release)$([ "$mode" = dry ] && echo ', dr
 entry=$(getent passwd "$user") || fail "no account named $user"
 home=$(printf '%s' "$entry" | cut -d: -f6) shell=$(printf '%s' "$entry" | cut -d: -f7)
 group=$(id -g "$user")
+
+revision=
+if [ "$mode" = apply ]; then
+    if [ -d "$here/.git" ]; then
+        revision=$(git -c "safe.directory=$here" -C "$here" rev-parse --verify HEAD) ||
+            fail 'cannot read the desktop revision'
+    fi
+    rm -f -- "$receipt"
+fi
 
 # 1. packages. gtk needs wayland, gtk-layer-shell and pygobject need their python bindings
 say '1. packages'
@@ -230,6 +240,17 @@ say ''
 if [ "$mode" = dry ]; then
     say 'run it with sudo to install.'
 else
+    if [ -n "$revision" ]; then
+        [ "$(git -c "safe.directory=$here" -C "$here" rev-parse --verify HEAD)" = "$revision" ] ||
+            fail 'the checkout changed during installation. run the installer again.'
+        printf '%s\n' "$receipt" >>"$manifest"
+        pending=$(mktemp "$receipt.XXXXXX")
+        trap 'rm -f -- "$pending"' 0
+        printf '%s\n' "$revision" >"$pending"
+        chmod 644 "$pending"
+        mv -f -- "$pending" "$receipt"
+        trap - 0
+    fi
     say "done. sign in as $user on tty1 (ctrl+alt+f1) and the desktop opens. super+shift+e comes back to the shell."
     say 'fastfetch shows the nue logo in a new shell. super+/ lists every key. desk update gets new versions.'
     say 'sudo ./install.sh --remove takes it all back out.'

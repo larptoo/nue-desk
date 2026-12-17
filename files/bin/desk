@@ -12,13 +12,19 @@ if [ "$#" = 1 ] && [ "$1" = update ]; then
     source=$(cat /usr/local/share/nue/desk-source 2>/dev/null) && [ -d "$source/.git" ] ||
         fail 'desk update works where nue-desk was installed from its git folder'
     cd -- "$source" || fail "cannot open $source"
-    before=$(git rev-parse HEAD) || fail "$source is not a git folder"
+    before=$(git rev-parse --verify HEAD) || fail "$source is not a git folder"
     git pull --ff-only --quiet || fail "git pull failed in $source. local changes there? see git status"
-    if [ "$(git rev-parse HEAD)" = "$before" ]; then
-        echo 'desk: already up to date'
+    head=$(git rev-parse --verify HEAD) || fail 'cannot read the downloaded revision'
+    installed=$(cat /usr/local/share/nue/desk-revision 2>/dev/null) || installed=
+    if [ "$head" = "$installed" ]; then
+        echo 'desk: already up to date (installed)'
         exit 0
     fi
-    git --no-pager log --format='  %s' "$before..HEAD"
+    if [ "$head" = "$before" ]; then
+        echo 'desk: applying the downloaded revision'
+    else
+        git --no-pager log --format='  %s' "$before..$head"
+    fi
     if command -v sudo >/dev/null; then sudo ./install.sh; else doas ./install.sh; fi || fail 'install failed'
     [ -z "${LABWC_PID:-}" ] || labwc --reconfigure 2>/dev/null || :
     echo 'desk: updated. leave and start desk again (super+shift+e) to use everything new.'
