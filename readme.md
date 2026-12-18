@@ -40,6 +40,8 @@ super+/ lists every key, read from your labwc config. the main ones:
 | super+space | launcher: a small text list, your installed apps first, then terminal, files and settings. type to search, arrows move, enter opens. helpers like foot client, printing and the qt tools only show when you search |
 | super+v | clipboard history (kept in memory until you sign out) |
 | super+n | wifi networks. clicking NET on the status line opens the same list. needs networkmanager |
+| super+shift+n | bluetooth devices: enter connects or disconnects, pairing first, s searches, delete forgets, p switches it on or off. clicking BT on the status line opens it too. needs bluez |
+| super+` | drop-down terminal on the top half of the screen. the same key hides it and brings it back, on every workspace |
 | super+l | lock the screen. it also locks after ten idle minutes and before sleep. no ring: caps lock and a wrong password show as words |
 | print, super+shift+s | screenshot of the screen or of an area, saved to ~/Pictures and copied |
 | super+arrows | snap to a half. two in a row make a quarter: super+left, then super+up |
@@ -63,7 +65,7 @@ Labwc and foot configs you never changed are updated too. Ones you changed are k
 
 ## picture palettes
 
-nine palettes come with a picture: scarlet, sumi, bloodmoon, crescent, tengu, moonbat, playroom, feather and ruin.
+nine palettes come with a picture, upscaled to 2560 pixels wide with real-esrgan's anime model: scarlet, sumi, bloodmoon, crescent, tengu, moonbat, playroom, feather and ruin.
 choosing one under super+c → Palette also makes its picture the wallpaper, shown as drawn. each palette shows a
 small preview of its window on its picture, and the Pictures row lists every picture, so any of them can go with any
 palette. **Choose…** opens any other file.

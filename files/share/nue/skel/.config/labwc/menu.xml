@@ -25,6 +25,7 @@
     <item label="keys…          super+/"><action name="Execute" command="nue-workbench keys" /></item>
     <item label="clipboard…     super+v"><action name="Execute" command="nue-workbench clips" /></item>
     <item label="wifi…          super+n"><action name="Execute" command="nue-workbench wifi" /></item>
+    <item label="bluetooth…     super+shift+n"><action name="Execute" command="nue-workbench bluetooth" /></item>
     <separator />
     <item label="workspace i    super+1"><action name="GoToDesktop" to="i" /></item>
     <item label="workspace ii   super+2"><action name="GoToDesktop" to="ii" /></item>

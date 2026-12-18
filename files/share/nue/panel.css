@@ -10,7 +10,7 @@
 
 window#waybar { background-color: @bar; }
 
-#custom-status, #custom-net, #custom-monitor, #custom-tail { padding: 0; }
+#custom-status, #custom-net, #custom-bt, #custom-monitor, #custom-tail { padding: 0; }
 
 /* only the current workspace is shown, at the right end of the status line, in the accent color */
 #workspaces button { padding: 0 2px; margin: 0; min-width: 0; background-color: @bar; border: none; }

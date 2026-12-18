@@ -78,7 +78,8 @@ application on the desktop. In a terminal, F7 types random words and
 fetch shows the nue logo.
 
 Super+/ lists every key. Super+B opens the web browser, Super+V the
-clipboard history, Super+N the wifi list (or click NET up top) and Super+L locks the screen, which also happens after
+clipboard history, Super+N the wifi list (or click NET up top),
+Super+Shift+N bluetooth (or click BT), Super+` the drop-down terminal and Super+L locks the screen, which also happens after
 ten idle minutes and before sleep. Print saves a screenshot to ~/Pictures
 and Super+Shift+S one of an area you drag. Super+arrows snap a window to
 a half, and two in a row to a quarter. Super+Alt+arrows give thirds and

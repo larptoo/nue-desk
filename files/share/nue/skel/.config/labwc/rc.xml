@@ -44,7 +44,22 @@
     <keybind key="W-m"><action name="Execute" command="nue-workbench monitor" /></keybind>
     <keybind key="W-S-t"><action name="Execute" command="nue-workbench settings" /></keybind>
     <keybind key="W-b"><action name="Execute" command="nue-key browser" /></keybind>
+    <!-- the drop-down terminal: shows it on the top half of the screen, hides it again, or starts it -->
+    <keybind key="W-grave">
+      <action name="ForEach">
+        <query identifier="nue-drop" focused="yes" />
+        <then><action name="Iconify" /></then>
+        <none>
+          <action name="ForEach">
+            <query identifier="nue-drop" />
+            <then><action name="Focus" /><action name="Raise" /></then>
+            <none><action name="Execute" command="foot -a nue-drop -T drop" /></none>
+          </action>
+        </none>
+      </action>
+    </keybind>
     <keybind key="W-n"><action name="Execute" command="nue-workbench wifi" /></keybind>
+    <keybind key="W-S-n"><action name="Execute" command="nue-workbench bluetooth" /></keybind>
     <keybind key="W-v"><action name="Execute" command="nue-workbench clips" /></keybind>
     <keybind key="W-slash"><action name="Execute" command="nue-workbench keys" /></keybind>
     <keybind key="W-l"><action name="Execute" command="nue-lock" /></keybind>
@@ -115,6 +130,11 @@
   <windowRules>
     <windowRule title="files*" matchOnce="yes">
       <action name="MoveTo" x="142" y="78" />
+    </windowRule>
+    <windowRule identifier="nue-drop" skipTaskbar="yes" skipWindowSwitcher="yes">
+      <action name="SnapToEdge" direction="up" />
+      <action name="ToggleOmnipresent" />
+      <action name="ToggleAlwaysOnTop" />
     </windowRule>
     <windowRule identifier="nue-vm">
       <action name="SendToDesktop" to="iii" follow="no" />

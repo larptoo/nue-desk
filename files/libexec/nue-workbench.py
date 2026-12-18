@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from queue import Empty
 import random
+import re
 import shlex
 import shutil
 import signal
@@ -1999,7 +2000,7 @@ class Desk:
 
 
 KEY_NAMES = {"W": "super", "S": "shift", "C": "ctrl", "A": "alt", "Return": "enter", "Escape": "esc",
-             "slash": "/", "Print": "print screen", "BackSpace": "backspace", "Tab": "tab", "space": "space",
+             "slash": "/", "grave": "`", "Print": "print screen", "BackSpace": "backspace", "Tab": "tab", "space": "space",
              "XF86AudioRaiseVolume": "volume up key", "XF86AudioLowerVolume": "volume down key",
              "XF86AudioMute": "mute key", "XF86AudioMicMute": "mic mute key", "XF86AudioPlay": "play key",
              "XF86AudioPause": "pause key", "XF86AudioNext": "next track key", "XF86AudioPrev": "previous track key",
@@ -2009,6 +2010,7 @@ COMMANDS = {"foot": "terminal", f"{SELF} files": "files", "nue-workbench files":
             "nue-workbench run": "launcher", "nue-workbench settings": "settings",
             "nue-workbench monitor": "task monitor", "nue-workbench keys": "this list of keys",
             "nue-workbench clips": "clipboard history", "nue-workbench wifi": "wifi networks",
+            "nue-workbench bluetooth": "bluetooth devices",
             "nue-lock": "lock the screen",
             "nue-key browser": "web browser", "nue-key shot screen": "screenshot of the whole screen",
             "nue-key shot area": "screenshot of an area you drag", "nue-key volume up": "volume up",
@@ -2046,6 +2048,8 @@ def key_meaning(action):
         words = COMMANDS.get(command, f"run {command}")
         return ("system" if command.startswith(("nue-key", "nue-lock")) and "browser" not in command
                 else "programs"), words
+    if name == "ForEach" and "nue-drop" in ElementTree.tostring(action, encoding="unicode"):
+        return "programs", "drop-down terminal: show or hide"
     if name in ("GoToDesktop", "SendToDesktop"):
         to = get("to", "")
         place = {"right": "the next workspace", "left": "the previous workspace"}.get(to, f"workspace {to}")
@@ -2332,6 +2336,148 @@ def wifi_window(app):
     refresh()
 
 
+def bt_devices(known, paired, connected):
+    """devices from three `bluetoothctl devices [Paired|Connected]` listings: (name, address, paired, connected),
+    connected first, then paired, then by name. lines that are not a well formed device are skipped."""
+    def parse(text):
+        found = {}
+        for line in text.splitlines():
+            parts = line.split(" ", 2)
+            if len(parts) >= 2 and parts[0] == "Device" and re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", parts[1]):
+                found[parts[1]] = parts[2].strip() if len(parts) == 3 and parts[2].strip() else parts[1]
+        return found
+    names, paired, connected = parse(known), parse(paired), parse(connected)
+    names = {**names, **paired, **connected}
+    rows = [(name, address, address in paired, address in connected) for address, name in names.items()]
+    return sorted(rows, key=lambda row: (not row[3], not row[2], row[0].casefold()))
+
+
+def bluetooth_window(app):
+    """bluetooth through bluetoothctl: enter connects or disconnects, pairing first when needed."""
+    window = Gtk.ApplicationWindow(application=app, title="bluetooth", default_width=560, default_height=420)
+    body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, border_width=6)
+    window.add(body)
+    rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+    rows.get_accessible().set_name("bluetooth devices, connected first")
+    body.pack_start(inset(rows), True, True, 0)
+    note = static_text("")
+    note.set_name("note")
+    note.set_line_wrap(True)
+    body.pack_start(note, False, False, 0)
+    tool = shutil.which("bluetoothctl")
+    busy = [False]
+
+    def ctl(*args, timeout=20):
+        try:
+            return subprocess.run([tool, *args], capture_output=True, text=True, timeout=timeout, check=False)
+        except (OSError, subprocess.SubprocessError) as error:
+            return subprocess.CompletedProcess(args, 1, "", str(error))
+
+    def powered():
+        return "Powered: yes" in ctl("show", timeout=5).stdout
+
+    def refresh(*_):
+        for row in rows.get_children():
+            rows.remove(row)
+        if not tool:
+            note.set_text("bluetooth here needs bluez (bluetoothctl) and its service running.")
+            return False
+        if not any(Path("/sys/class/bluetooth").glob("hci*")):
+            note.set_text("no bluetooth adapter found.")
+            return False
+        if not powered():
+            note.set_text("bluetooth is off. p turns it on   esc closes")
+            return False
+        listed = bt_devices(*(ctl("devices", *kind, timeout=5).stdout for kind in ((), ("Paired",), ("Connected",))))
+        for name, address, paired, connected in listed:
+            label = static_text(f"{name}   " + ("connected" if connected else "paired" if paired else "new"))
+            label.set_ellipsize(Pango.EllipsizeMode.END)
+            row = Gtk.ListBoxRow()
+            row.device = (name, address, paired, connected)
+            row.add(label)
+            rows.add(row)
+        rows.show_all()
+        first = rows.get_row_at_index(0)
+        if first:
+            rows.select_row(first)
+            first.grab_focus()
+        note.set_text("enter connects or disconnects   s searches   delete forgets   p power   esc closes" if first
+                      else "nothing paired yet. s searches for devices nearby for ten seconds")
+        return False
+
+    def work(words, *steps):
+        """bluetoothctl steps in the background, stopping at the first that fails, then a fresh list."""
+        if busy[0] or not tool:
+            return
+        busy[0] = True
+        note.set_text(words)
+
+        def run():
+            result = None
+            for step in steps:
+                result = ctl(*step, timeout=40 if step[0] in ("pair", "connect", "--timeout") else 20)
+                if result.returncode != 0:
+                    break
+            message = "" if result is None or result.returncode == 0 else \
+                ((result.stdout + result.stderr).strip().splitlines() or ["it did not work"])[-1]
+
+            def done():
+                busy[0] = False
+                refresh()
+                if message:
+                    note.set_text(message)
+                return False
+            GLib.idle_add(done)
+        threading.Thread(target=run, daemon=True).start()
+
+    def chosen():
+        row = rows.get_selected_row()
+        return row.device if row else None
+
+    def toggle(*_):
+        device = chosen()
+        if device is None:
+            return
+        name, address, paired, connected = device
+        if connected:
+            work(f"disconnecting {name}…", ("disconnect", address))
+        elif paired:
+            work(f"connecting {name}…", ("connect", address))
+        else:   # devices that ask for a code need bluetoothctl in a terminal
+            work(f"pairing with {name}…", ("pair", address), ("trust", address), ("connect", address))
+
+    def forget():
+        device = chosen()
+        if device is not None:
+            work(f"forgetting {device[0]}…", ("remove", device[1]))
+
+    def key(_, event):
+        if event.keyval == Gdk.KEY_Escape:
+            window.close()
+        elif event.keyval in (Gdk.KEY_s, Gdk.KEY_S):
+            work("searching for ten seconds…", ("--timeout", "10", "scan", "on"))
+        elif event.keyval in (Gdk.KEY_p, Gdk.KEY_P):
+            work("switching bluetooth…", ("power", "off" if tool and powered() else "on"))
+        elif event.keyval == Gdk.KEY_Delete:
+            forget()
+        else:
+            return False
+        return True
+
+    actions = Gtk.Box(spacing=4)
+    actions.pack_end(button("_close", window.close), False, False, 0)
+    actions.pack_end(button("c_onnect", toggle), False, False, 0)
+    actions.pack_start(button("_search", lambda: work("searching for ten seconds…", ("--timeout", "10", "scan", "on"))),
+                       False, False, 0)
+    actions.pack_start(button("_forget", forget), False, False, 0)
+    body.pack_end(actions, False, False, 0)
+    rows.connect("row-activated", toggle)
+    window.connect("key-press-event", key)
+    window.show_all()
+    note.set_text("looking…")
+    GLib.idle_add(refresh)   # draw the window first: bluetoothctl can take a few seconds to answer
+
+
 def desktop(app):
     settings = COLORS["settings"](COLORWAYS)
     # helpers that live as long as the session: lock after ten idle minutes and before sleep (a closed lid),
@@ -2353,7 +2499,7 @@ def main():
     args = sys.argv[1:]
     task = args[0] if args else "files"
     tasks = {"desktop": desktop, "manual": manual, "run": launcher, "settings": settings_window,
-             "monitor": toggle_monitor, "keys": keys_window, "clips": clips_window, "wifi": wifi_window,
+             "monitor": toggle_monitor, "keys": keys_window, "clips": clips_window, "wifi": wifi_window, "bluetooth": bluetooth_window,
              "appearance": settings_window, "projects": projects, "results": project_results}
     if task == "menu" and len(args) == 1:
         print(pipe_menu())
@@ -2362,7 +2508,7 @@ def main():
     if (task not in {*tasks, *with_argument} or len(args) > with_argument.get(task, 1)
             or (task == "launch" and len(args) != 2)):
         raise SystemExit("usage: nue-workbench desktop|files [directory]|launch ID|menu|manual|run|"
-                         "settings|monitor|keys|clips|wifi|projects|results")
+                         "settings|monitor|keys|clips|wifi|bluetooth|projects|results")
     app = Gtk.Application(application_id=f"systems.nue.{task}", flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def activate(application):

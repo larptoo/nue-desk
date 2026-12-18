@@ -148,6 +148,25 @@ def wifi():
     return wired or "off"
 
 
+def bluetooth(sysfs=Path("/sys/class")):
+    """'' without an adapter (the marker is then hidden), 0 when blocked or off, 1 when on, else what is connected."""
+    if not any((sysfs / "bluetooth").glob("hci*")):
+        return ""
+    for switch in (sysfs / "rfkill").glob("rfkill*"):
+        try:
+            if (switch / "type").read_text().strip() == "bluetooth" and "1" in (
+                    (switch / "soft").read_text().strip(), (switch / "hard").read_text().strip()):
+                return "0"
+        except OSError:
+            continue
+    shown = run("bluetoothctl", "show") or ""
+    if "Powered: yes" not in shown:
+        return "0"
+    connected = [line.split(" ", 2)[2] for line in (run("bluetoothctl", "devices", "Connected") or "").splitlines()
+                 if line.startswith("Device ") and line.count(" ") >= 2]
+    return connected[0][:20] if connected else "1"
+
+
 def volume():
     """the output volume in percent, M when muted, or none without a sound server or mixer."""
     found = run("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")
@@ -242,6 +261,14 @@ def net_line(state):
     return escape(f" NET{net if len(net) == 1 else ':' + net}")
 
 
+def bt_line(state):
+    """BT on its own for a click that opens the bluetooth list. hidden when there is no adapter."""
+    if time.monotonic() - state.get("bt_checked", -60) >= 15:
+        state.update(bt_checked=time.monotonic(), bt=bluetooth())
+    bt = state["bt"]
+    return escape(f" BT{bt if len(bt) == 1 else ':' + bt}") if bt else ""
+
+
 def body_lines(state, palette, settings):
     if not settings["monitor_shown"]:
         return ""
@@ -298,6 +325,8 @@ def lines(mode):
             text = top_line(state, palette, settings)
         elif mode == "net":
             text = net_line(state)
+        elif mode == "bt":
+            text = bt_line(state)
         elif mode == "body":
             text = body_lines(state, palette, settings)
         else:
@@ -307,8 +336,8 @@ def lines(mode):
 
 
 def main(args):
-    if args not in (["top"], ["net"], ["body"], ["tail"]):
-        raise SystemExit("usage: nue-monitor top|net|body|tail")
+    if args not in (["top"], ["net"], ["bt"], ["body"], ["tail"]):
+        raise SystemExit("usage: nue-monitor top|net|bt|body|tail")
     for line in lines(args[0]):
         print(line, flush=True)
 
