@@ -216,8 +216,6 @@ def top_line(state, palette, settings):
         letter = chr(ord("C") + index)
         busy = counts != state.get("disks", {}).get(name, counts)
         letters.append(paint(letter, palette["bar"], palette["bar_ink"]) if busy else escape(letter))
-    if time.monotonic() - state.get("checked", -60) >= 15:
-        state.update(checked=time.monotonic(), net=network())
     state.update(cpus=now, disks=seen)
     stamp = time.strftime("%a %m/%d %H:%M:%S") if settings.get("clock", True) else ""
     free = memory().get("MemAvailable", 0)
@@ -232,9 +230,16 @@ def top_line(state, palette, settings):
     if charge is not None:
         extra.append(paint(f"BAT:{charge[1]}", palette["warm"]) if charge[1].endswith("!")
                      else escape(f"BAT:{charge[1]}"))
+    return (f"{escape(stamp)} Mem:{free:010X} CPU{''.join(loads)} {' '.join(letters)}"
+            + "".join(" " + part for part in extra))
+
+
+def net_line(state):
+    """NET on its own, so a click on it alone opens the wifi list. checked every 15 seconds."""
+    if time.monotonic() - state.get("checked", -60) >= 15:
+        state.update(checked=time.monotonic(), net=network())
     net = state["net"]
-    return (f"{escape(stamp)} Mem:{free:010X} CPU{''.join(loads)} {' '.join(letters)} "
-            f"NET{escape(net if len(net) == 1 else ':' + net)}" + "".join(" " + part for part in extra))
+    return escape(f" NET{net if len(net) == 1 else ':' + net}")
 
 
 def body_lines(state, palette, settings):
@@ -291,6 +296,8 @@ def lines(mode):
         palette, settings = colors()
         if mode == "top":
             text = top_line(state, palette, settings)
+        elif mode == "net":
+            text = net_line(state)
         elif mode == "body":
             text = body_lines(state, palette, settings)
         else:
@@ -300,8 +307,8 @@ def lines(mode):
 
 
 def main(args):
-    if args not in (["top"], ["body"], ["tail"]):
-        raise SystemExit("usage: nue-monitor top|body|tail")
+    if args not in (["top"], ["net"], ["body"], ["tail"]):
+        raise SystemExit("usage: nue-monitor top|net|body|tail")
     for line in lines(args[0]):
         print(line, flush=True)
 

@@ -173,6 +173,58 @@ def button(label, callback):
     return control
 
 
+PREVIEW = 104, 60   # a palette or picture tile in settings, in pixels
+
+
+def preview_tile(palette, picture=None):
+    """a small desktop: the picture, cropped to fill, or the desktop color. with a palette, its status line and
+    one window on top: frame, title strip, paper and lines of text in the palette's own colors."""
+    area = Gtk.DrawingArea()
+    area.set_size_request(*PREVIEW)
+    source = None
+    if picture:
+        try:
+            _, width, height = GdkPixbuf.Pixbuf.get_file_info(str(picture))
+            scale = max(PREVIEW[0] / width, PREVIEW[1] / height)
+            source = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(picture), max(1, round(width * scale)),
+                                                              max(1, round(height * scale)), False)
+        except (GLib.Error, TypeError, ZeroDivisionError):
+            source = None
+
+    def draw(_, pen):
+        if source:
+            Gdk.cairo_set_source_pixbuf(pen, source, (PREVIEW[0] - source.get_width()) / 2,
+                                        (PREVIEW[1] - source.get_height()) / 2)
+            pen.paint()
+        elif palette:
+            pen.set_source_rgb(*(part / 255 for part in rgb(palette["field"])))
+            pen.paint()
+        if not palette:
+            return
+        for role, x, y, width, height in (("bar", 0, 0, PREVIEW[0], 5), ("frame", 18, 13, 68, 40),
+                                          ("chrome", 20, 15, 64, 7), ("paper", 20, 22, 64, 29),
+                                          ("text", 24, 26, 36, 2), ("text", 24, 31, 48, 2), ("heading", 24, 36, 26, 2),
+                                          ("link", 24, 41, 30, 2)):
+            pen.set_source_rgb(*(part / 255 for part in rgb(palette[role])))
+            pen.rectangle(x, y, width, height)
+            pen.fill()
+
+    area.connect("draw", draw)
+    return area
+
+
+def tile_button(label, picture, callback):
+    """a preview tile with its name below. the name is also what a screen reader says."""
+    control = Gtk.Button()
+    stack = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    stack.pack_start(picture, False, False, 0)
+    stack.pack_start(Gtk.Label(label=label), False, False, 0)
+    control.add(stack)
+    control.connect("clicked", lambda *_: callback())
+    control.get_accessible().set_name(label)
+    return control
+
+
 def icon(name, size):
     return Gtk.Image.new_from_pixbuf(file_pixbuf(name, size))
 
@@ -1297,15 +1349,19 @@ def toggle_monitor(app):
 
 def settings_window(app):
     """palette, wallpaper, task monitor and terminal size. every choice applies at once."""
-    window = Gtk.ApplicationWindow(application=app, title="Settings", default_width=860)
+    window = Gtk.ApplicationWindow(application=app, title="Settings", default_width=900, default_height=700)
     store = PREFERENCES["Preferences"](COLORWAYS)
     notes = json.loads(COLORS["DATA"].read_text(encoding="utf-8"))["notes"]
     body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, border_width=8)
-    window.add(body)
+    scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)   # the previews make it tall
+    scroller.add(body)
+    window.add(scroller)
     grid = Gtk.Grid(column_spacing=16, row_spacing=2)
     body.add(grid)
+    for container in (body, grid):   # keyboard focus scrolls the window to the control it lands on
+        container.set_focus_vadjustment(scroller.get_vadjustment())
     current = COLORS["settings"](COLORWAYS)
-    groups, rows = {}, [0]
+    groups, rows, names = {}, [0], {}
     status = static_text("")
     status.set_name("note")
 
@@ -1325,7 +1381,8 @@ def settings_window(app):
             for value, control in buttons.items():
                 selected = current[key] == value
                 control.set_name("chosen" if selected else "option")
-                control.get_accessible().set_name(f"{value}, selected" if selected else str(value))
+                spoken = names.get((key, value), str(value))
+                control.get_accessible().set_name(f"{spoken}, selected" if selected else spoken)
         note.set_text(notes.get(current["colorway"], ""))
         strip.queue_draw()
         picture.set_text(current["wallpaper"] or "none")
@@ -1336,7 +1393,10 @@ def settings_window(app):
             if key == "colorway":
                 COLORS["use"](value, COLORWAYS, remember=True)   # a picture palette also sets its picture
             else:
-                store.set({key: value})
+                changes = {key: value}
+                if key == "wallpaper" and value and Path(value).parent == WALLPAPERS:
+                    changes["wallpaper_filter"] = "original"   # the pictures are made to be seen as drawn
+                store.set(changes)
                 if key == "terminal_px":
                     COLORS["use"](current["colorway"], COLORWAYS)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
@@ -1348,7 +1408,7 @@ def settings_window(app):
         status.set_text(f"Applied. Saved in {saved}" if key != "cursor_theme" else
                         "Saved. nue's windows use it now, everything else after desk restarts")
 
-    def line(title, key, values, labels=None):
+    def line(title, key, values, labels=None, tiles=None):
         name = static_text(title)
         name.set_name("field-label")
         place(name)
@@ -1357,8 +1417,11 @@ def settings_window(app):
                               column_spacing=4, row_spacing=2, homogeneous=False)
         groups[key] = {}
         for value in values:
-            control = button(str((labels or {}).get(value, value)), lambda k=key, v=value: choose(k, v))
+            label = str((labels or {}).get(value, value))
+            control = (tile_button(label, tiles(value), lambda k=key, v=value: choose(k, v)) if tiles
+                       else button(label, lambda k=key, v=value: choose(k, v)))
             groups[key][value] = control
+            names[key, value] = label
             options.add(control)
             control.get_parent().set_can_focus(False)   # one tab stop per choice: the button, not its slot
         place(options, 1)
@@ -1387,7 +1450,8 @@ def settings_window(app):
             choose("wallpaper", filename)
 
     heading("Colors")
-    line("Palette:", "colorway", list(COLORWAYS))
+    paired = {name: WALLPAPERS / f"{name}.jpg" for name in COLORWAYS if (WALLPAPERS / f"{name}.jpg").is_file()}
+    line("Palette:", "colorway", list(COLORWAYS), tiles=lambda name: preview_tile(COLORWAYS[name], paired.get(name)))
     # the palette's sixteen colors, as the terminal and the colors filter use them
     strip = Gtk.DrawingArea(halign=Gtk.Align.START)
     strip.set_size_request(16 * 16, 12)
@@ -1421,6 +1485,10 @@ def settings_window(app):
         picture_row.pack_start(control, False, False, 0)
     place(picture_row, 1)
     rows[0] += 1
+    pictures = sorted(WALLPAPERS.glob("*.jpg")) if WALLPAPERS.is_dir() else []
+    if pictures:
+        line("Pictures:", "wallpaper", [str(path) for path in pictures], {str(path): path.stem for path in pictures},
+             tiles=lambda path: preview_tile(None, path))
     choices = PREFERENCES["CHOICES"]
     line("Filter:", "wallpaper_filter", choices["wallpaper_filter"])
     line("Fit:", "wallpaper_fit", choices["wallpaper_fit"])
@@ -1928,7 +1996,8 @@ KEY_NAMES = {"W": "super", "S": "shift", "C": "ctrl", "A": "alt", "Return": "ent
 COMMANDS = {"foot": "terminal", f"{SELF} files": "files", "nue-workbench files": "files",
             "nue-workbench run": "launcher", "nue-workbench settings": "settings",
             "nue-workbench monitor": "task monitor", "nue-workbench keys": "this list of keys",
-            "nue-workbench clips": "clipboard history", "nue-lock": "lock the screen",
+            "nue-workbench clips": "clipboard history", "nue-workbench wifi": "wifi networks",
+            "nue-lock": "lock the screen",
             "nue-key browser": "web browser", "nue-key shot screen": "screenshot of the whole screen",
             "nue-key shot area": "screenshot of an area you drag", "nue-key volume up": "volume up",
             "nue-key volume down": "volume down", "nue-key volume mute": "mute or unmute",
@@ -1982,6 +2051,8 @@ def key_meaning(action):
         return "windows", "make the window " + ("narrower" if right < 0 else "wider" if right > 0
                                                  else "shorter" if bottom < 0 else "taller")
     if name == "ShowMenu":
+        if get("menu") == "power-menu":
+            return "system", "power: lock, suspend, leave, restart, shut down"
         return "windows", "the window menu" if get("menu") == "client-menu" else "the main menu"
     simple = {"Close": "close the window", "Iconify": "minimize the window", "ToggleMaximize": "maximize or restore",
               "ToggleFullscreen": "fullscreen or back", "UnSnap": "back to the size before snapping",
@@ -2107,6 +2178,148 @@ def clips_window(app):
     refresh()
 
 
+def wifi_networks(text):
+    """networks from `nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list`: one per name, strongest first.
+    nmcli escapes : and \\ inside fields with a backslash."""
+    found = {}
+    for line in text.splitlines():
+        fields, field, escaped = [], "", False
+        for char in line:
+            if escaped:
+                field, escaped = field + char, False
+            elif char == "\\":
+                escaped = True
+            elif char == ":":
+                fields, field = fields + [field], ""
+            else:
+                field += char
+        fields.append(field)
+        if len(fields) != 4 or not fields[1] or not fields[2].isdigit():
+            continue
+        used, name, signal, security = fields[0] == "*", fields[1], int(fields[2]), fields[3].strip()
+        security = "" if security in ("", "--") else security
+        if name not in found or used or signal > found[name][1]:
+            found[name] = (used or found.get(name, (False,))[0], signal, security)
+    return sorted(((name, *values) for name, values in found.items()), key=lambda item: (not item[1], -item[2], item[0]))
+
+
+def wifi_window(app):
+    """wifi networks through networkmanager: enter joins the chosen one, asking for its password when needed."""
+    window = Gtk.ApplicationWindow(application=app, title="wifi", default_width=560, default_height=420)
+    body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, border_width=6)
+    window.add(body)
+    rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+    rows.get_accessible().set_name("wifi networks, strongest first")
+    body.pack_start(inset(rows), True, True, 0)
+    secret = Gtk.Entry(visibility=False, no_show_all=True)
+    secret.get_accessible().set_name("password")
+    body.pack_start(secret, False, False, 0)
+    note = static_text("")
+    note.set_name("note")
+    body.pack_start(note, False, False, 0)
+    nmcli = shutil.which("nmcli")
+    busy = [False]
+
+    def say(text):
+        note.set_text(text)
+        return False
+
+    def refresh(rescan="auto"):
+        for row in rows.get_children():
+            rows.remove(row)
+        if not nmcli:
+            say("wifi here needs networkmanager (nmcli). nue itself stays offline.")
+            return
+        found = subprocess.run([nmcli, "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list",
+                                "--rescan", rescan], capture_output=True, text=True, timeout=30, check=False)
+        for name, used, signal, security in wifi_networks(found.stdout):
+            label = static_text(f"{signal:>3}%  {name}   {'locked ' + security if security else 'open'}"
+                                + ("   connected" if used else ""))
+            label.set_ellipsize(Pango.EllipsizeMode.END)
+            row = Gtk.ListBoxRow()
+            row.network = (name, security)
+            row.add(label)
+            rows.add(row)
+        rows.show_all()
+        first = rows.get_row_at_index(0)
+        if first:
+            rows.select_row(first)
+            first.grab_focus()
+        say("enter joins   r scans again   esc closes" if first else
+            (found.stderr.strip() or "no wifi networks found"))
+
+    def saved(name):
+        names = subprocess.run([nmcli, "-t", "-f", "NAME", "connection", "show"], capture_output=True, text=True,
+                               timeout=10, check=False).stdout.splitlines()
+        return name in names
+
+    def finish(result, name):
+        busy[0] = False
+        if result.returncode == 0:
+            secret.hide()
+            refresh("no")
+            say(f"joined {name}")
+        else:
+            say((result.stderr or result.stdout).strip().splitlines()[-1] if (result.stderr or result.stdout).strip()
+                else f"could not join {name}")
+        return False
+
+    def join(*_):
+        row = rows.get_selected_row()
+        if busy[0] or not nmcli or row is None:
+            return
+        name, security = row.network
+        password = secret.get_text()
+        if security and not password and not saved(name):
+            secret.set_placeholder_text(f"password for {name}")
+            secret.show()
+            secret.grab_focus()
+            say(f"type the password for {name} and press enter")
+            return
+        busy[0] = True
+        say(f"joining {name}…")
+
+        def work():
+            # the password goes through a private file, never the command line where other users could read it
+            argv = [nmcli, "connection", "up", "id", name] if security and not password else \
+                [nmcli, "device", "wifi", "connect", name]
+            folder = tempfile.mkdtemp(dir=os.environ.get("XDG_RUNTIME_DIR") or None)
+            try:
+                if password:
+                    keys = Path(folder) / "psk"
+                    keys.write_text(f"802-11-wireless-security.psk:{password}\n", encoding="utf-8")
+                    argv += ["passwd-file", str(keys)]
+                result = subprocess.run(argv, capture_output=True, text=True, timeout=90, check=False)
+            except (OSError, subprocess.SubprocessError) as error:
+                result = subprocess.CompletedProcess(argv, 1, "", str(error))
+            finally:
+                shutil.rmtree(folder, ignore_errors=True)
+            GLib.idle_add(finish, result, name)
+
+        secret.set_text("")
+        threading.Thread(target=work, daemon=True).start()
+
+    def key(_, event):
+        if event.keyval == Gdk.KEY_Escape:
+            window.close()
+        elif event.keyval in (Gdk.KEY_r, Gdk.KEY_R) and not secret.has_focus():
+            refresh("yes")
+        else:
+            return False
+        return True
+
+    actions = Gtk.Box(spacing=4)
+    actions.pack_end(button("_close", window.close), False, False, 0)
+    actions.pack_end(button("_join", join), False, False, 0)
+    actions.pack_start(button("scan _again", lambda: refresh("yes")), False, False, 0)
+    body.pack_end(actions, False, False, 0)
+    rows.connect("row-activated", join)
+    secret.connect("activate", join)
+    window.connect("key-press-event", key)
+    window.show_all()
+    refresh()
+
+
 def desktop(app):
     settings = COLORS["settings"](COLORWAYS)
     # helpers that live as long as the session: lock after ten idle minutes and before sleep (a closed lid),
@@ -2128,7 +2341,7 @@ def main():
     args = sys.argv[1:]
     task = args[0] if args else "files"
     tasks = {"desktop": desktop, "manual": manual, "run": launcher, "settings": settings_window,
-             "monitor": toggle_monitor, "keys": keys_window, "clips": clips_window,
+             "monitor": toggle_monitor, "keys": keys_window, "clips": clips_window, "wifi": wifi_window,
              "appearance": settings_window, "projects": projects, "results": project_results}
     if task == "menu" and len(args) == 1:
         print(pipe_menu())
@@ -2137,7 +2350,7 @@ def main():
     if (task not in {*tasks, *with_argument} or len(args) > with_argument.get(task, 1)
             or (task == "launch" and len(args) != 2)):
         raise SystemExit("usage: nue-workbench desktop|files [directory]|launch ID|menu|manual|run|"
-                         "settings|monitor|keys|clips|projects|results")
+                         "settings|monitor|keys|clips|wifi|projects|results")
     app = Gtk.Application(application_id=f"systems.nue.{task}", flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def activate(application):

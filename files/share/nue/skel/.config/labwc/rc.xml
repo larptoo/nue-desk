@@ -44,6 +44,7 @@
     <keybind key="W-m"><action name="Execute" command="nue-workbench monitor" /></keybind>
     <keybind key="W-S-t"><action name="Execute" command="nue-workbench settings" /></keybind>
     <keybind key="W-b"><action name="Execute" command="nue-key browser" /></keybind>
+    <keybind key="W-n"><action name="Execute" command="nue-workbench wifi" /></keybind>
     <keybind key="W-v"><action name="Execute" command="nue-workbench clips" /></keybind>
     <keybind key="W-slash"><action name="Execute" command="nue-workbench keys" /></keybind>
     <keybind key="W-l"><action name="Execute" command="nue-lock" /></keybind>
@@ -88,7 +89,10 @@
     <keybind key="W-C-Up"><action name="ResizeRelative" bottom="-24" /></keybind>
     <keybind key="W-C-Down"><action name="ResizeRelative" bottom="24" /></keybind>
     <keybind key="W-Escape"><action name="ShowMenu" menu="root-menu" atCursor="no" /></keybind>
-    <keybind key="W-S-e"><action name="Exit" /></keybind>
+    <!-- the power menu in the middle of the screen: lock, suspend, leave, restart, shut down -->
+    <keybind key="W-S-e">
+      <action name="ShowMenu" menu="power-menu" atCursor="no"><position><x>center</x><y>center</y></position></action>
+    </keybind>
     <keybind key="W-Tab"><action name="GoToDesktop" to="right" wrap="yes" /></keybind>
     <keybind key="W-S-Tab"><action name="GoToDesktop" to="left" wrap="yes" /></keybind>
     <keybind key="W-1"><action name="GoToDesktop" to="i" /></keybind>

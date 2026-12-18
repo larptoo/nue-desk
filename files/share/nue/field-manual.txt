@@ -43,7 +43,7 @@ or verify the existing folder with nue p list before continuing.
     work --project nue-welcome
 
 In desk, open the Files menu and choose saved results. Use super+shift+e
-to return to the login shell before starting work. Reopen the same report
+and leave desktop to return to the login shell before starting work. Reopen the same report
 from a work shell with `nue p show-result ID`. Use ctrl+space then d to
 review leaving work.
 
@@ -67,7 +67,8 @@ storage before exporting. Home data on Live resets at shutdown.
 
 Super+Enter opens Terminal. Super+F opens Files. Super+Space opens the local
 launcher. Alt+Tab switches windows. Super+1–4 changes workspace and
-Super+Shift+1–4 moves the active window there. Super+Shift+E leaves desk.
+Super+Shift+1–4 moves the active window there. Super+Shift+E opens the
+power menu: lock, suspend, leave desk, restart or shut down.
 Move a window by its title bar and resize by its edge. MENU opens the
 main menu and [X] closes. The bottom line lists open windows when Waybar
 is available. Super+M shows or hides the task monitor. Super+C opens
@@ -77,7 +78,7 @@ application on the desktop. In a terminal, F7 types random words and
 fetch shows the nue logo.
 
 Super+/ lists every key. Super+B opens the web browser, Super+V the
-clipboard history and Super+L locks the screen, which also happens after
+clipboard history, Super+N the wifi list (or click NET up top) and Super+L locks the screen, which also happens after
 ten idle minutes and before sleep. Print saves a screenshot to ~/Pictures
 and Super+Shift+S one of an area you drag. Super+arrows snap a window to
 a half, and two in a row to a quarter. Super+Alt+arrows give thirds and

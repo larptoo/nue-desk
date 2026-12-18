@@ -12,6 +12,7 @@
 755 libexec/nue-themes.py
 755 libexec/nue-cursor-import.py
 755 libexec/nue-preferences.py
+755 libexec/nue-tools-menu.py
 755 libexec/nue-monitor.py
 755 libexec/nue-projects.py
 755 libexec/nue-results.py

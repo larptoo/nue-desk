@@ -130,6 +130,59 @@ osd.label.text.color: {p['ink']}
 """
 
 
+def gtk_css(p):
+    """a gtk 3 theme on top of adwaita, so firefox, file dialogs and other gtk apps take the palette: square
+    corners, flat 2 pixel frames, no shadows or gradients. text keeps the same pairs the contrast checks cover."""
+    names = {"theme_bg_color": "chrome", "theme_fg_color": "ink", "theme_base_color": "paper",
+             "theme_text_color": "text", "theme_selected_bg_color": "selection", "theme_selected_fg_color": "selection_ink",
+             "insensitive_bg_color": "chrome", "insensitive_fg_color": "shadow", "borders": "frame",
+             "unfocused_borders": "frame", "warning_color": "warm", "error_color": "link", "success_color": "heading",
+             "theme_unfocused_bg_color": "chrome", "theme_unfocused_fg_color": "ink", "theme_unfocused_base_color": "paper",
+             "theme_unfocused_text_color": "text", "theme_unfocused_selected_bg_color": "selection",
+             "theme_unfocused_selected_fg_color": "selection_ink"}
+    colors = "".join(f"@define-color {name} {p[role]};\n" for name, role in names.items())
+    return GENERATED.replace("#", "/*").rstrip("\n") + " */\n" + f"""@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
+{colors}
+* {{ border-radius: 0; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; }}
+window, .background, dialog, headerbar, .titlebar, toolbar, .toolbar, menubar, actionbar, statusbar,
+notebook > header, .sidebar, placessidebar, stackswitcher {{ background-color: {p['chrome']}; background-image: none; color: {p['ink']}; }}
+headerbar, .titlebar {{ border: 0; border-bottom: 2px solid {p['frame']}; }}
+headerbar .title, .titlebar .title {{ color: {p['frame']}; font-weight: bold; }}
+.view, textview text, treeview.view, iconview, list, row, entry, spinbutton, viewport, notebook > stack,
+scrolledwindow, .frame {{ background-color: {p['paper']}; color: {p['text']}; }}
+entry, spinbutton:not(.vertical), textview, .frame, scrolledwindow.frame, notebook {{ border: 2px solid {p['frame']}; background-image: none; }}
+entry:focus {{ border-color: {p['selection']}; }}
+button, button.flat:hover, combobox button, modelbutton:hover {{ background-image: none; background-color: {p['chrome']};
+    color: {p['ink']}; border: 2px solid {p['frame']}; }}
+button.flat {{ border-color: transparent; background-color: transparent; }}
+button:hover {{ border-color: {p['selection']}; }}
+button:active, button:checked, button:active:hover, button:checked:hover {{ background-image: none;
+    background-color: {p['selection']}; color: {p['selection_ink']}; }}
+button.suggested-action, button.destructive-action {{ background-color: {p['title']}; color: {p['title_ink']}; }}
+*:selected, selection, row:selected, treeview.view:selected, iconview:selected, menuitem:hover, menu menuitem:hover,
+modelbutton:hover, calendar:selected, entry selection, entry selection:focus, textview text selection:focus,
+label selection, *:selected:focus {{ background-color: {p['selection']}; color: {p['selection_ink']}; }}
+menu, .menu, .context-menu, popover, popover.background, .popover, menubar > menuitem:hover {{ background-color: {p['chrome']};
+    color: {p['ink']}; border: 2px solid {p['frame']}; }}
+tooltip, tooltip.background, tooltip * {{ background-color: {p['title']}; color: {p['title_ink']}; }}
+notebook > header tab:checked {{ background-color: {p['paper']}; color: {p['text']}; }}
+notebook > header tab:checked label {{ font-weight: bold; }}
+scrollbar, scrollbar trough {{ background-color: {p['chrome']}; background-image: none; }}
+scrollbar slider {{ background-color: {p['shadow']}; border: 1px solid {p['chrome']}; min-width: 8px; min-height: 8px; }}
+progressbar progress, scale highlight, levelbar block.filled {{ background-color: {p['selection']}; background-image: none;
+    border-color: {p['frame']}; }}
+check, radio {{ border-color: {p['frame']}; background-image: none; background-color: {p['paper']}; color: {p['text']}; }}
+check:checked, radio:checked, check:indeterminate {{ background-image: none; background-color: {p['selection']};
+    color: {p['selection_ink']}; border-color: {p['frame']}; }}
+*:link, link, button.link > label {{ color: {p['link']}; }}
+*:focus {{ outline-color: {p['frame']}; outline-style: dashed; outline-width: 1px; }}
+"""
+
+
+def gtk_file():
+    return native_file().parent.parent / "gtk-3.0/gtk.css"
+
+
 def icon_file(name, glyph):
     """an xbm of the glyph with every pixel doubled."""
     rows = [line.replace("#", "##").replace(".", "..") for line in glyph for _ in range(2)]
@@ -300,6 +353,7 @@ def use(name, themes, remember=False, frame=None):
     for basename, glyph in buttons().items():
         write(destination.with_name(basename + ".xbm"), icon_file(basename, glyph))
     write(destination, decorations(themes[name], frame))
+    write(gtk_file(), gtk_css(themes[name]))
     write(foot_file(), terminal(name, settings(themes)["terminal_px"]))
     if remember and os.environ.get("LABWC_PID"):
         subprocess.run(["/usr/bin/labwc", "--reconfigure"], check=True)

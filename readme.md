@@ -2,7 +2,8 @@
 
 the graphical desktop from nue, a terminal-first gentoo workstation, for an existing gentoo or pentoo install: a
 templeos-style workbench on labwc with a blue status line, white windows with blue frames, an original 8×8 pixel
-font, 1-bit cursors, fifteen palettes and `fetch`, which answers as `fastfetch` and draws the nue logo.
+font, 1-bit cursors, fifteen palettes that gtk apps follow too, and `fetch`, which answers as `fastfetch` and draws
+the nue logo.
 
 ## install
 
@@ -15,7 +16,7 @@ sudo ./install.sh
 ```
 
 emerge asks once before it builds labwc, waybar, foot, swaylock, grim and the rest. say yes. afterwards sign in on
-tty1 (ctrl+alt+f1) and the desktop opens by itself. super+shift+e comes back to the shell.
+tty1 (ctrl+alt+f1) and the desktop opens by itself. super+shift+e → leave desktop comes back to the shell.
 
 the installer:
 
@@ -38,6 +39,7 @@ super+/ lists every key, read from your labwc config. the main ones:
 | super+enter, super+f, super+b | terminal, files, browser |
 | super+space | launcher |
 | super+v | clipboard history (kept in memory until you sign out) |
+| super+n | wifi networks. clicking NET on the status line opens the same list. needs networkmanager |
 | super+l | lock the screen. it also locks after ten idle minutes and before sleep. no ring: caps lock and a wrong password show as words |
 | print, super+shift+s | screenshot of the screen or of an area, saved to ~/Pictures and copied |
 | super+arrows | snap to a half. two in a row make a quarter: super+left, then super+up |
@@ -46,10 +48,11 @@ super+/ lists every key, read from your labwc config. the main ones:
 | super+x, super+shift+f, super+h, super+r | maximize, fullscreen, minimize, back to the old size |
 | super+1–4, super+tab | workspaces i to iv, next workspace |
 | super+c, super+m | settings, task monitor |
-| super+shift+e | leave the desktop |
+| super+shift+e | power menu: lock, suspend, leave the desktop, restart, shut down |
 
 the laptop's volume, mute, brightness and media keys work, and the status line shows volume, brightness,
-battery and wifi. drag a window to an edge or corner to snap it, or hold super while dragging to drop it on a third.
+battery and wifi. the main menu (super+escape, or MENU on a window) has a security tools submenu with the installed
+tools in pentoo's groups, each opening in a terminal. drag a window to an edge or corner to snap it, or hold super while dragging to drop it on a third.
 
 ## updates
 
@@ -61,8 +64,12 @@ Labwc and foot configs you never changed are updated too. Ones you changed are k
 ## picture palettes
 
 nine palettes come with a picture: scarlet, sumi, bloodmoon, crescent, tengu, moonbat, playroom, feather and ruin.
-choosing one under super+c → Palette also makes its picture the wallpaper, shown as drawn. **Choose…** opens the
-pictures folder, so any of them can go with any palette.
+choosing one under super+c → Palette also makes its picture the wallpaper, shown as drawn. each palette shows a
+small preview of its window on its picture, and the Pictures row lists every picture, so any of them can go with any
+palette. **Choose…** opens any other file.
+
+gtk apps (firefox, file dialogs) started in desk follow the palette through a generated `nue` gtk theme. set
+`GTK_THEME` yourself to keep another one.
 
 ## cursor themes
 

@@ -51,6 +51,8 @@ nue-theme prepare || printf '%s\n' 'desk: using the existing window theme' >&2
 cursor=$(nue-theme cursor 2>/dev/null) || cursor=nue
 export XCURSOR_PATH="${XDG_DATA_HOME:-$HOME/.local/share}/icons:${XCURSOR_PATH:-$HOME/.icons:/usr/share/icons:/usr/share/pixmaps:$HOME/.cursors:/usr/share/cursors/xorg-x11:/usr/X11R6/lib/X11/icons}"
 export XCURSOR_THEME="$cursor" XCURSOR_SIZE=16
+# gtk apps started in the session (firefox, file dialogs) use the palette nue-theme wrote, unless set already
+[ -n "${GTK_THEME:-}" ] || export GTK_THEME=nue
 umask 077
 log=$XDG_RUNTIME_DIR/nue-session.log
 if dbus-run-session -- labwc -C "$cfg" --session 'nue-workbench desktop' >"$log" 2>&1; then

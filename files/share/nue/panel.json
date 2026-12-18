@@ -4,9 +4,11 @@
     "position": "top",
     "layer": "top",
     "spacing": 0,
-    "modules-left": ["custom/status"],
+    "modules-left": ["custom/status", "custom/net"],
     "modules-right": ["ext/workspaces"],
     "custom/status": {"exec": "/usr/local/libexec/nue-monitor.py top", "return-type": "json", "tooltip": false},
+    "custom/net": {"exec": "/usr/local/libexec/nue-monitor.py net", "return-type": "json", "tooltip": false,
+                   "on-click": "nue-workbench wifi"},
     "ext/workspaces": {
       "format": "{name}",
       "on-click": "activate",
