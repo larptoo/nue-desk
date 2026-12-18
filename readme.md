@@ -37,7 +37,7 @@ super+/ lists every key, read from your labwc config. the main ones:
 | key | does |
 | --- | --- |
 | super+enter, super+f, super+b | terminal, files, browser |
-| super+space | launcher |
+| super+space | launcher: your installed apps first, then terminal, files and settings. helpers like foot client, printing and the qt tools only show when you search |
 | super+v | clipboard history (kept in memory until you sign out) |
 | super+n | wifi networks. clicking NET on the status line opens the same list. needs networkmanager |
 | super+l | lock the screen. it also locks after ten idle minutes and before sleep. no ring: caps lock and a wrong password show as words |

@@ -64,6 +64,11 @@ for name in ("vm", "tools"):
     if not shutil.which(APPS[name][-1]):   # the desktop installed on another gentoo has no nue guest tools
         del APPS[name]
 ALIASES = {"colorways", "shortcuts"}   # icons saved by older versions still open something useful
+LISTED = ("terminal", "files", "settings")   # the rest of nue lives in the main menu and still opens from icons
+# helpers that come along with other packages. search still finds them
+HIDDEN = {"foot", "footclient", "foot-server", "cups", "assistant", "designer", "linguist", "qdbusviewer",
+          "avahi-discover", "bssh", "bvnc", "xterm", "uxterm", "lstopo", "qv4l2", "qvidcap", "gcr-viewer",
+          "gcr-prompter", "display-im6.q16", "display-im7.q16", "jconsole", "policytool", "java", "openjdk-java"}
 APP_ICONS = {"terminal": "terminal", "files": "directory", "system": "disk", "projects": "directory",
              "manual": "manual", "vm": "vm", "tools": "inspect", "settings": "refresh", "colorways": "refresh",
              "status": "device", "fetch": "device", "shortcuts": "link"}
@@ -1131,7 +1136,7 @@ def launcher(app):
     note.set_name("note")
     body.pack_start(note, False, False, 0)
     store = PREFERENCES["Preferences"](COLORWAYS)
-    entries, shown = catalog(), []
+    entries, every, shown = catalog(), catalog(everything=True), []
 
     def chosen():
         children = grid.get_selected_children()
@@ -1162,7 +1167,7 @@ def launcher(app):
     def refresh(*_):
         for child in grid.get_children():
             child.destroy()
-        shown[:] = search(entries, find.get_text())
+        shown[:] = search(every, find.get_text()) if find.get_text().strip() else entries
         for entry in shown:
             events = Gtk.EventBox(tooltip_text=entry.title)
             events.add(app_tile(entry))
@@ -1233,15 +1238,24 @@ class Entry:
         return self.argv if self.info is None else [SELF, "launch", self.id]
 
 
-def catalog():
-    """the one launch catalog behind the launcher, the desktop menu, desktop icons and the labwc menu."""
-    entries = [Entry(name, name, argv=argv) for name, argv in APPS.items() if name not in ALIASES]
+def everyday(ident, title, terminal):
+    """an installed app worth a place in the list: not a terminal program or a helper another package brought."""
+    stem = ident.removesuffix(".desktop").casefold()
+    return not (terminal or stem in HIDDEN or stem.rsplit(".", 1)[-1] in HIDDEN or title.startswith("Qt "))
+
+
+def catalog(everything=False):
+    """the one launch catalog behind the launcher, the desktop menu, desktop icons and the labwc menu:
+    installed apps first, then nue's own. everything=True adds what the short list leaves out, for search."""
+    entries = [Entry(name, name, argv=argv) for name, argv in APPS.items()
+               if name not in ALIASES and (everything or name in LISTED)]
     installed = []
     for info in Gio.AppInfo.get_all():
         if (isinstance(info, DesktopAppInfo) and info.should_show() and info.get_id()
-                and PREFERENCES["launcher"](info.get_id())):
+                and PREFERENCES["launcher"](info.get_id())
+                and (everything or everyday(info.get_id(), info.get_display_name(), info.get_boolean("Terminal")))):
             installed.append(Entry(info.get_id(), info.get_display_name(), info=info))
-    return entries + sorted(installed, key=lambda entry: entry.title.casefold())
+    return sorted(installed, key=lambda entry: entry.title.casefold()) + entries
 
 
 def find_entry(ident):
