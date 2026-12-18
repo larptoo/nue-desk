@@ -1092,19 +1092,6 @@ def project_results(app):
         status.set_text("choose inspect and save from a project's file window")
 
 
-def app_tile(entry, size=32):
-    """an application as an icon with its name in small text below."""
-    tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-    picture = entry.image(size)
-    picture.set_halign(Gtk.Align.CENTER)
-    tile.pack_start(picture, False, False, 0)
-    name = Gtk.Label(label=entry.title, max_width_chars=14, ellipsize=Pango.EllipsizeMode.END,
-                     justify=Gtk.Justification.CENTER)
-    name.set_name("app-label")
-    tile.pack_start(name, False, False, 0)
-    return tile
-
-
 def desk_label(title):
     return "".join(char for char in title if char.isprintable())[:40].strip() or "application"
 
@@ -1122,25 +1109,33 @@ def place_on_desktop(store, entry):
 
 
 def launcher(app):
-    """every application in one grid. enter or a click opens it, ctrl+d puts it on the desktop."""
-    window = Gtk.ApplicationWindow(application=app, title="MENU", default_width=640, default_height=430)
-    body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, border_width=6)
+    """a short text list under a search line. enter opens, esc closes, ctrl+d or a right click puts it on the desktop."""
+    window = Gtk.ApplicationWindow(application=app, title="MENU", default_width=280, default_height=300)
+    body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, border_width=4)
     window.add(body)
-    find = Gtk.SearchEntry(placeholder_text="type to search applications")
+    find = Gtk.Entry(placeholder_text="search")
     find.get_accessible().set_name("search applications")
     body.pack_start(find, False, False, 0)
-    grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.SINGLE, homogeneous=True, max_children_per_line=12,
-                       row_spacing=8, column_spacing=4, valign=Gtk.Align.START)
-    body.pack_start(inset(grid), True, True, 0)
-    note = static_text("")
+    rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+    rows.get_accessible().set_name("applications")
+    scroller = inset(rows)
+    scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    body.pack_start(scroller, True, True, 0)
+    note = static_text("")   # only for errors and the put on desktop answer
+    note.set_no_show_all(True)
     note.set_name("note")
+    note.set_line_wrap(True)
     body.pack_start(note, False, False, 0)
     store = PREFERENCES["Preferences"](COLORWAYS)
     entries, every, shown = catalog(), catalog(everything=True), []
 
+    def say(text):
+        note.set_text(text)
+        note.set_visible(bool(text))
+
     def chosen():
-        children = grid.get_selected_children()
-        return shown[children[0].get_index()] if children else None
+        row = rows.get_selected_row()
+        return shown[row.get_index()] if row else None
 
     def launch(entry=None):
         entry = entry or chosen()
@@ -1149,13 +1144,13 @@ def launcher(app):
         try:
             entry.run()
         except (GLib.Error, OSError) as error:
-            note.set_text(render_name(str(error)))
+            say(render_name(str(error)))
             return
         window.close()
 
     def put(entry=None):
         entry = entry or chosen()
-        note.set_text("select an application first" if entry is None else place_on_desktop(store, entry))
+        say("select an application first" if entry is None else place_on_desktop(store, entry))
 
     def context(entry, event):
         menu = Gtk.Menu()
@@ -1165,19 +1160,23 @@ def launcher(app):
         return True
 
     def refresh(*_):
-        for child in grid.get_children():
-            child.destroy()
-        shown[:] = search(every, find.get_text()) if find.get_text().strip() else entries
+        for row in rows.get_children():
+            rows.remove(row)
+        text = find.get_text()
+        listed = search(entries, text)   # the short list's matches first, then hidden ones
+        shown[:] = listed + [entry for entry in search(every, text) if entry.id not in {e.id for e in listed}]
         for entry in shown:
-            events = Gtk.EventBox(tooltip_text=entry.title)
-            events.add(app_tile(entry))
+            name = static_text(entry.title)
+            name.set_ellipsize(Pango.EllipsizeMode.END)
+            events = Gtk.EventBox()
+            events.add(name)
             events.connect("button-press-event",
                            lambda _, event, e=entry: event.button == 3 and context(e, event))
-            grid.add(events)
-        grid.show_all()
+            rows.add(events)
+        rows.show_all()
         if shown:
-            grid.select_child(grid.get_child_at_index(0))
-        note.set_text("" if shown else "no local application matches")
+            rows.select_row(rows.get_row_at_index(0))
+        say("" if shown else "nothing matches")
 
     def key(_, event):
         control = event.state & Gdk.ModifierType.CONTROL_MASK
@@ -1185,25 +1184,24 @@ def launcher(app):
             window.close()
         elif control and event.keyval in (Gdk.KEY_d, Gdk.KEY_D):
             put()
-        elif event.keyval == Gdk.KEY_Down and find.has_focus() and shown:
-            child = grid.get_selected_children() or [grid.get_child_at_index(0)]
-            child[0].grab_focus()
+        elif event.keyval in (Gdk.KEY_Down, Gdk.KEY_Up) and find.has_focus() and shown:
+            # the arrows move the selection while typing stays in the search line
+            row = rows.get_selected_row()
+            index = (row.get_index() if row else 0) + (1 if event.keyval == Gdk.KEY_Down else -1)
+            row = rows.get_row_at_index(max(0, min(index, len(shown) - 1)))
+            rows.select_row(row)
+            place = row.get_allocation()
+            scroller.get_vadjustment().clamp_page(place.y, place.y + place.height)
         else:
             return False
         return True
 
-    actions = Gtk.Box(spacing=4)
-    actions.pack_end(button("_cancel", window.close), False, False, 0)
-    actions.pack_end(button("_open", launch), False, False, 0)
-    actions.pack_start(button("put on _desktop", put), False, False, 0)
-    body.pack_end(actions, False, False, 0)
-    grid.connect("child-activated", lambda _, child: launch(shown[child.get_index()]))
-    find.connect("search-changed", refresh)
+    rows.connect("row-activated", lambda _, row: launch(shown[row.get_index()]))
+    find.connect("changed", refresh)
     find.connect("activate", lambda *_: launch())
     window.connect("key-press-event", key)
     window.show_all()
     refresh()
-    note.set_text("enter opens. ctrl+d or right click puts an application on the desktop")
     find.grab_focus()
 
 
