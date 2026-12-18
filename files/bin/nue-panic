@@ -1,0 +1,26 @@
+#!/bin/sh
+# super+shift+backspace: every radio and the network off, the clipboard forgotten, a new wifi mac, the screen locked.
+# nue-panic off turns the radios and the network back on.
+set -u
+# each step gives up after two seconds: a panic key that hangs is worse than one that skips a step
+quiet() { timeout 2 "$@" >/dev/null 2>&1; }
+case "${1:-}" in
+    off)
+        quiet rfkill unblock all
+        quiet nmcli radio all on
+        quiet nmcli networking on
+        exit 0 ;;
+    "") ;;
+    *) echo 'usage: nue-panic [off]' >&2; exit 2 ;;
+esac
+# rfkill reaches every card at once. nmcli and bluetoothctl cover systems where /dev/rfkill is root's alone
+quiet rfkill block all
+quiet nmcli networking off
+quiet nmcli radio all off
+# bluetoothctl waits forever without an adapter, and rfkill has already cut it where there is one
+if [ -e /sys/class/bluetooth/hci0 ]; then quiet bluetoothctl power off; fi
+quiet wl-copy --clear
+quiet /usr/local/libexec/nue-clips.py clear
+# a new mac only where sudo or doas allow it without a password: nothing can ask for one here
+quiet sudo -n /usr/local/bin/macchange random || quiet doas -n /usr/local/bin/macchange random
+exec nue-lock

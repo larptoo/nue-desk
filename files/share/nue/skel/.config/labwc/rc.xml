@@ -64,6 +64,7 @@
     <keybind key="W-v"><action name="Execute" command="nue-workbench clips" /></keybind>
     <keybind key="W-slash"><action name="Execute" command="nue-workbench keys" /></keybind>
     <keybind key="W-l"><action name="Execute" command="nue-lock" /></keybind>
+    <keybind key="W-S-BackSpace"><action name="Execute" command="nue-panic" /></keybind>
     <keybind key="Print"><action name="Execute" command="nue-key shot screen" /></keybind>
     <keybind key="W-S-s"><action name="Execute" command="nue-key shot area" /></keybind>
     <!-- the laptop's own keys. the status line shows the new volume and brightness -->

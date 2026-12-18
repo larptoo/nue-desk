@@ -49,6 +49,9 @@ def clear():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["clear"]:   # the panic key
+        clear()
+        raise SystemExit
     if sys.argv[1:] != ["store"]:
-        raise SystemExit("usage: nue-clips.py store < text")
+        raise SystemExit("usage: nue-clips.py store < text | nue-clips.py clear")
     store(sys.stdin.read(LARGEST + 1), os.environ.get("CLIPBOARD_STATE", ""))

@@ -81,6 +81,11 @@ application on the desktop. In a terminal, F7 types random words and
 fetch shows the nue logo. macchange gives the wifi card a random MAC
 address; macchange reset puts its own back.
 
+Super+Shift+Backspace is the panic key: wifi, bluetooth and the network
+go off, the clipboard is wiped, the wifi card gets a new MAC where sudo
+allows it without a password, and the screen locks. Radios back on in
+the power menu, or nue-panic off, turns them on again.
+
 Super+/ lists every key. Super+B opens the web browser, Super+V the
 clipboard history, Super+N the wifi list (or click NET up top),
 Super+Shift+N bluetooth (or click BT), Super+` the drop-down terminal and Super+L locks the screen, which also happens after

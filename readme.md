@@ -52,6 +52,7 @@ super+/ lists every key, read from your labwc config. the main ones:
 | super+c, super+m | settings, task monitor |
 | super+g | game mode: GAME shows on the status line, the wallpaper and task monitor go away to free memory, and gamemode (if installed) sets the processor and an nvidia card to full speed. the same key turns it off. also in settings |
 | super+shift+e | power menu: lock, suspend, leave the desktop, restart, shut down |
+| super+shift+backspace | panic: wifi, bluetooth and the network go off, the clipboard and its history are wiped, the wifi card gets a new mac (see below) and the screen locks. "radios back on" in the power menu, or `nue-panic off`, undoes the radios |
 
 the laptop's volume, mute, brightness and media keys work, and the status line shows volume, brightness,
 battery and wifi. the main menu (super+escape, or MENU on a window) has a security tools submenu with the installed
@@ -59,7 +60,11 @@ tools in pentoo's groups, each opening in a terminal. on a real graphics chip th
 
 `macchange` gives the wifi card (or the first wired one) a random mac address. `macchange reset` puts its own back,
 `macchange show` prints both, and `macchange eth0 02:11:22:33:44:55` sets a chosen one. it asks for sudo or doas,
-and wifi drops for a moment while the card restarts. drag a window to an edge or corner to snap it, or hold super while dragging to drop it on a third.
+and wifi drops for a moment while the card restarts.
+
+the panic key can't ask for a password, so it changes the mac only where sudo or doas allow `macchange random`
+without one. to allow that, run `sudo visudo -f /etc/sudoers.d/macchange` and add
+`yourname ALL=(root) NOPASSWD: /usr/local/bin/macchange random`. without it, panic does everything else. drag a window to an edge or corner to snap it, or hold super while dragging to drop it on a third.
 
 ## updates
 

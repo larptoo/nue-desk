@@ -7,6 +7,8 @@
   <!-- restart and shut down go through elogind or systemd, so they need no password at the local seat -->
   <menu id="power-menu" label="power…         super+shift+e">
     <item label="lock screen    super+l"><action name="Execute" command="nue-lock" /></item>
+    <item label="panic          super+shift+backspace"><action name="Execute" command="nue-panic" /></item>
+    <item label="radios back on"><action name="Execute" command="nue-panic off" /></item>
     <item label="suspend"><action name="Execute" command="loginctl suspend" /></item>
     <item label="leave desktop"><action name="Exit" /></item>
     <separator />

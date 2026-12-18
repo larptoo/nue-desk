@@ -52,5 +52,6 @@ fi
 # the card goes down for a moment, so wifi reconnects afterwards
 ip link set dev "$card" down
 ip link set dev "$card" address "$new" || { ip link set dev "$card" up; fail "$card refused $new"; }
-ip link set dev "$card" up
-printf '%s  %s -> %s\n' "$card" "$now" "$(cat "$net/$card/address")"
+# a card whose radio is off (the panic key) keeps its new address and stays down
+ip link set dev "$card" up 2>/dev/null || note='  (stays down: radio off)'
+printf '%s  %s -> %s%s\n' "$card" "$now" "$(cat "$net/$card/address")" "${note:-}"

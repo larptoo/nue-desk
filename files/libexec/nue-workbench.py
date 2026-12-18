@@ -2040,6 +2040,7 @@ KEY_NAMES = {"W": "super", "S": "shift", "C": "ctrl", "A": "alt", "Return": "ent
 COMMANDS = {"foot": "terminal", f"{SELF} files": "files", "nue-workbench files": "files",
             "nue-workbench run": "launcher", "nue-workbench settings": "settings",
             "nue-workbench game": "game mode: on or off",
+            "nue-panic": "panic: radios and network off, clipboard wiped, new mac, lock",
             "nue-workbench monitor": "task monitor", "nue-workbench keys": "this list of keys",
             "nue-workbench clips": "clipboard history", "nue-workbench wifi": "wifi networks",
             "nue-workbench bluetooth": "bluetooth devices",
@@ -2078,7 +2079,7 @@ def key_meaning(action):
     if name == "Execute":
         command = " ".join(get("command", "").split())
         words = COMMANDS.get(command, f"run {command}")
-        return ("system" if command.startswith(("nue-key", "nue-lock")) and "browser" not in command
+        return ("system" if command.startswith(("nue-key", "nue-lock", "nue-panic")) and "browser" not in command
                 else "programs"), words
     if name == "ForEach" and "nue-drop" in ElementTree.tostring(action, encoding="unicode"):
         return "programs", "drop-down terminal: show or hide"
