@@ -1,0 +1,56 @@
+#!/bin/sh
+# macchange: give a network card a new random mac address, a chosen one, or its own one back
+set -eu
+fail() { printf 'macchange: %s\n' "$*" >&2; exit 1; }
+net=${MACCHANGE_SYS:-/sys/class/net}   # the test points this at a fake card
+usage='usage: macchange [INTERFACE] [random | reset | show | XX:XX:XX:XX:XX:XX]
+with no interface it picks the wifi card, else the first wired one. random is the default.'
+card= action=
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help) printf '%s\n' "$usage"; exit 0 ;;
+        random|reset|show) [ -z "$action" ] || fail "$usage"; action=$arg ;;
+        *:*) [ -z "$action" ] || fail "$usage"; action=$arg ;;
+        *) [ -z "$card" ] || fail "$usage"; card=$arg ;;
+    esac
+done
+action=${action:-random}
+if [ -z "$card" ]; then
+    for path in "$net"/*/wireless "$net"/*/device; do
+        [ -e "$path" ] || continue
+        card=${path%/*}; card=${card##*/}
+        break
+    done
+    [ -n "$card" ] || fail 'no network card found'
+fi
+case "$card" in */*|.*) fail "no such interface: $card" ;; esac
+[ -e "$net/$card/address" ] || fail "no such interface: $card"
+now=$(cat "$net/$card/address")
+# ip shows the card's own address as permaddr only while it differs
+own=$(ip link show dev "$card" | sed -n 's/.* permaddr \([0-9a-f:]*\).*/\1/p')
+own=${own:-$now}
+case "$action" in
+    show) printf '%s  now %s  own %s\n' "$card" "$now" "$own"; exit 0 ;;
+    reset) new=$own ;;
+    random)
+        # random bytes, with the first marked locally administered and unicast
+        set -- $(od -An -N6 -tu1 /dev/urandom)
+        new=$(printf '%02x:%02x:%02x:%02x:%02x:%02x' $(( ($1 & 252) | 2 )) "$2" "$3" "$4" "$5" "$6") ;;
+    *)
+        new=$(printf '%s' "$action" | tr 'A-F' 'a-f')
+        printf '%s' "$new" | grep -Eqx '([0-9a-f]{2}:){5}[0-9a-f]{2}' || fail "not a mac address: $action"
+        case "$new" in ?[13579bdf]:*) fail 'that is a multicast address. the first byte must be even' ;; esac ;;
+esac
+if [ "$new" = "$now" ]; then
+    printf '%s  already %s\n' "$card" "$now"
+    exit 0
+fi
+if [ "$(id -u)" != 0 ]; then
+    if command -v sudo >/dev/null; then exec sudo "$0" "$card" "$new"; fi
+    exec doas "$0" "$card" "$new"
+fi
+# the card goes down for a moment, so wifi reconnects afterwards
+ip link set dev "$card" down
+ip link set dev "$card" address "$new" || { ip link set dev "$card" up; fail "$card refused $new"; }
+ip link set dev "$card" up
+printf '%s  %s -> %s\n' "$card" "$now" "$(cat "$net/$card/address")"

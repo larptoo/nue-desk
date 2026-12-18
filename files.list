@@ -7,6 +7,7 @@
 755 bin/nue-export
 755 bin/nue-key
 755 bin/nue-lock
+755 bin/macchange
 755 libexec/nue-clips.py
 755 libexec/nue-workbench.py
 755 libexec/nue-themes.py

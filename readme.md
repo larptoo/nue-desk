@@ -55,7 +55,11 @@ super+/ lists every key, read from your labwc config. the main ones:
 
 the laptop's volume, mute, brightness and media keys work, and the status line shows volume, brightness,
 battery and wifi. the main menu (super+escape, or MENU on a window) has a security tools submenu with the installed
-tools in pentoo's groups, each opening in a terminal. on a real graphics chip the desktop draws with the gpu; only a vm without one falls back to software. drag a window to an edge or corner to snap it, or hold super while dragging to drop it on a third.
+tools in pentoo's groups, each opening in a terminal. on a real graphics chip the desktop draws with the gpu; only a vm without one falls back to software.
+
+`macchange` gives the wifi card (or the first wired one) a random mac address. `macchange reset` puts its own back,
+`macchange show` prints both, and `macchange eth0 02:11:22:33:44:55` sets a chosen one. it asks for sudo or doas,
+and wifi drops for a moment while the card restarts. drag a window to an edge or corner to snap it, or hold super while dragging to drop it on a third.
 
 ## updates
 

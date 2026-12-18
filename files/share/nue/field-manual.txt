@@ -78,7 +78,8 @@ Super+C opens
 settings for the palette, wallpaper, monitor, scale and terminal size.
 Drag a desktop icon to move it. In the launcher, ctrl+d puts an
 application on the desktop. In a terminal, F7 types random words and
-fetch shows the nue logo.
+fetch shows the nue logo. macchange gives the wifi card a random MAC
+address; macchange reset puts its own back.
 
 Super+/ lists every key. Super+B opens the web browser, Super+V the
 clipboard history, Super+N the wifi list (or click NET up top),
