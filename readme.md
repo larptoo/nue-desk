@@ -50,11 +50,12 @@ super+/ lists every key, read from your labwc config. the main ones:
 | super+x, super+shift+f, super+h, super+r | maximize, fullscreen, minimize, back to the old size |
 | super+1–4, super+tab | workspaces i to iv, next workspace |
 | super+c, super+m | settings, task monitor |
+| super+g | game mode: GAME shows on the status line, the wallpaper and task monitor go away to free memory, and gamemode (if installed) sets the processor and an nvidia card to full speed. the same key turns it off. also in settings |
 | super+shift+e | power menu: lock, suspend, leave the desktop, restart, shut down |
 
 the laptop's volume, mute, brightness and media keys work, and the status line shows volume, brightness,
 battery and wifi. the main menu (super+escape, or MENU on a window) has a security tools submenu with the installed
-tools in pentoo's groups, each opening in a terminal. drag a window to an edge or corner to snap it, or hold super while dragging to drop it on a third.
+tools in pentoo's groups, each opening in a terminal. on a real graphics chip the desktop draws with the gpu; only a vm without one falls back to software. drag a window to an edge or corner to snap it, or hold super while dragging to drop it on a third.
 
 ## updates
 

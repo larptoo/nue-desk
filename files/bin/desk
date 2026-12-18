@@ -44,8 +44,11 @@ if [ -n "$NUE_PROJECT_DIR" ]; then
     cd -- "$NUE_PROJECT_DIR" || fail 'project folder became unavailable'
 fi
 export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=labwc
-# virtio 2d on the prototype vm. hardware acceleration is a separate test.
-export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+# a real graphics chip draws the desktop. only a vm's virtio 2d card (no gpu behind it) falls back to software
+if [ -z "${WLR_RENDERER:-}" ] && { ! ls /dev/dri/renderD* >/dev/null 2>&1 ||
+        grep -qsx 'DRIVER=virtio_gpu' /sys/class/drm/card*/device/uevent; }; then
+    export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+fi
 nue-theme prepare || printf '%s\n' 'desk: using the existing window theme' >&2
 # the chosen cursor theme. nue's own pixel cursors are drawn at 16 and shown at that size
 cursor=$(nue-theme cursor 2>/dev/null) || cursor=nue

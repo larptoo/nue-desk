@@ -34,7 +34,7 @@ DEFAULTS = {"colorway": "vga", "frame_style": "boxed", "pins": [], "shortcuts": 
             "clock": True, "show_manual": False, "work_prefix": "default", "wallpaper": "",
             "wallpaper_filter": "tones", "wallpaper_fit": "cover", "wallpaper_position": "center",
             "wallpaper_area": "free", "monitor": "full", "monitor_shown": False, "scale": "auto",
-            "terminal_px": 12, "cursor_theme": "nue"}
+            "terminal_px": 12, "cursor_theme": "nue", "game_mode": False}
 LEGACY = {"colorway": "colorway", "frame_style": "frame-style", "pins": "pins"}
 
 
@@ -129,7 +129,7 @@ class Preferences:
         self.path = self.directory / "settings.json"
 
     def valid(self, key, value):
-        if key in ("clock", "show_manual", "monitor_shown"):
+        if key in ("clock", "show_manual", "monitor_shown", "game_mode"):
             return type(value) is bool
         if key == "pins":
             return (isinstance(value, list) and len(value) <= LAUNCHERS

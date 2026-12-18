@@ -22,6 +22,7 @@
     <item label="launcher…      super+space"><action name="Execute" command="nue-workbench run" /></item>
     <item label="settings…      super+c"><action name="Execute" command="nue-workbench settings" /></item>
     <item label="task monitor   super+m"><action name="Execute" command="nue-workbench monitor" /></item>
+    <item label="game mode      super+g"><action name="Execute" command="nue-workbench game" /></item>
     <item label="keys…          super+/"><action name="Execute" command="nue-workbench keys" /></item>
     <item label="clipboard…     super+v"><action name="Execute" command="nue-workbench clips" /></item>
     <item label="wifi…          super+n"><action name="Execute" command="nue-workbench wifi" /></item>

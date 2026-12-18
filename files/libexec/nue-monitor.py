@@ -238,7 +238,8 @@ def top_line(state, palette, settings):
     state.update(cpus=now, disks=seen)
     stamp = time.strftime("%a %m/%d %H:%M:%S") if settings.get("clock", True) else ""
     free = memory().get("MemAvailable", 0)
-    extra = []
+    # game mode, inverted so it reads as a state without relying on color
+    extra = [paint("GAME", palette["bar"], palette["bar_ink"])] if settings.get("game_mode") else []
     level = volume()
     if level is not None:
         extra.append(escape(f"VOL:{level}"))

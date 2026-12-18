@@ -71,7 +71,10 @@ Super+Shift+1–4 moves the active window there. Super+Shift+E opens the
 power menu: lock, suspend, leave desk, restart or shut down.
 Move a window by its title bar and resize by its edge. MENU opens the
 main menu and [X] closes. The bottom line lists open windows when Waybar
-is available. Super+M shows or hides the task monitor. Super+C opens
+is available. Super+M shows or hides the task monitor. Super+G turns
+game mode on or off: GAME on the status line, no wallpaper or task
+monitor, and gamemode's performance settings when it is installed.
+Super+C opens
 settings for the palette, wallpaper, monitor, scale and terminal size.
 Drag a desktop icon to move it. In the launcher, ctrl+d puts an
 application on the desktop. In a terminal, F7 types random words and

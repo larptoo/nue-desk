@@ -1360,6 +1360,33 @@ def toggle_monitor(app):
         print(f"nue: {error}", file=sys.stderr)
 
 
+def toggle_game(app):
+    """super+g. the desktop sees the change in settings.json and goes light or back."""
+    store = PREFERENCES["Preferences"](COLORWAYS)
+    try:
+        store.set({"game_mode": not COLORS["settings"](COLORWAYS)["game_mode"]})
+    except (OSError, ValueError) as error:
+        print(f"nue: {error}", file=sys.stderr)
+
+
+def game_mode(app):
+    """while game mode is on, gamemode's performance settings (cpu governor, nvidia clocks), when installed.
+    the desk and the panel drop the wallpaper and the task monitor themselves."""
+    held = []
+
+    def apply(values):
+        if values["game_mode"] and not held and shutil.which("gamemoded"):
+            # -r asks for game mode and holds it until this child is stopped
+            held.append(subprocess.Popen(["gamemoded", "-r"], stdin=subprocess.DEVNULL,
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        elif not values["game_mode"] and held:
+            held.pop().terminate()
+
+    app.nue_hooks.append(apply)
+    app.connect("shutdown", lambda *_: held and held.pop().terminate())
+    apply(COLORS["settings"](COLORWAYS))
+
+
 def settings_window(app):
     """palette, wallpaper, task monitor and terminal size. every choice applies at once."""
     window = Gtk.ApplicationWindow(application=app, title="Settings", default_width=900, default_height=700)
@@ -1511,6 +1538,8 @@ def settings_window(app):
     heading("Fonts and sizes")
     line("Scale:", "scale", choices["scale"])
     line("Cursor:", "cursor_theme", COLORS["cursor_themes"]())
+    heading("Games")
+    line("Game mode:", "game_mode", [False, True], {False: "off", True: "on (super+g)"})
     name = static_text("Terminal:")
     name.set_name("field-label")
     place(name)
@@ -1564,14 +1593,14 @@ def panel(app, settings):
     def write(values):
         bars = json.loads((SHARE / "panel.json").read_text(encoding="utf-8"))
         # super+m shows the monitor. minimal keeps only the line beside the task buttons
-        if not values["monitor_shown"] or values["monitor"] == "minimal":
+        if not values["monitor_shown"] or values["monitor"] == "minimal" or values["game_mode"]:
             bars = [bar for bar in bars if bar["name"] != "monitor"]
         COLORS["write"](configuration, json.dumps(bars, ensure_ascii=False, indent=1))
         css = stylesheet.replace("@font_px", f"{font_px(values)}px")
         COLORS["write"](style_path, COLORS["style_colors"](css, COLORWAYS[values["colorway"]], values["frame_style"]))
 
     def fingerprint(values):
-        return json.dumps([values[key] for key in ("colorway", "frame_style", "monitor", "monitor_shown", "scale")])
+        return json.dumps([values[key] for key in ("colorway", "frame_style", "monitor", "monitor_shown", "scale", "game_mode")])
 
     applied = fingerprint(settings)
     try:
@@ -1768,11 +1797,11 @@ class Desk:
         top, bottom = self.insets()
         height -= top + bottom
         wanted = [self.values[key] for key in ("wallpaper", "wallpaper_filter", "wallpaper_fit",
-                                               "wallpaper_position", "colorway")] + [width, height]
+                                               "wallpaper_position", "colorway", "game_mode")] + [width, height]
         if wanted == self.loading or width < 2:
             return
         self.loading = wanted
-        if not self.values["wallpaper"]:
+        if not self.values["wallpaper"] or self.values["game_mode"]:   # game mode frees the picture
             self.picture = None
             self.canvas.queue_draw()
             return
@@ -1807,6 +1836,8 @@ class Desk:
         pen.set_antialias(cairo.ANTIALIAS_NONE)
         pen.set_source_rgb(*(part / 255 for part in rgb(palette["field"])))
         pen.paint()
+        if self.values["game_mode"]:   # one flat color, nothing else to draw
+            return False
         if self.picture is not None:
             left = {"left": 0, "center": (width - self.picture.get_width()) // 2,
                     "right": width - self.picture.get_width()}[self.values["wallpaper_position"]]
@@ -2008,6 +2039,7 @@ KEY_NAMES = {"W": "super", "S": "shift", "C": "ctrl", "A": "alt", "Return": "ent
              "XF86MonBrightnessDown": "brightness down key"}
 COMMANDS = {"foot": "terminal", f"{SELF} files": "files", "nue-workbench files": "files",
             "nue-workbench run": "launcher", "nue-workbench settings": "settings",
+            "nue-workbench game": "game mode: on or off",
             "nue-workbench monitor": "task monitor", "nue-workbench keys": "this list of keys",
             "nue-workbench clips": "clipboard history", "nue-workbench wifi": "wifi networks",
             "nue-workbench bluetooth": "bluetooth devices",
@@ -2487,6 +2519,7 @@ def desktop(app):
     if shutil.which("wl-paste"):
         start(["wl-paste", "--type", "text", "--watch", "/usr/local/libexec/nue-clips.py", "store"])
     Desk(app, settings)
+    game_mode(app)
     if not panel(app, settings):
         fallback_panel(app, settings)
     if project_folder():
@@ -2499,7 +2532,7 @@ def main():
     args = sys.argv[1:]
     task = args[0] if args else "files"
     tasks = {"desktop": desktop, "manual": manual, "run": launcher, "settings": settings_window,
-             "monitor": toggle_monitor, "keys": keys_window, "clips": clips_window, "wifi": wifi_window, "bluetooth": bluetooth_window,
+             "monitor": toggle_monitor, "game": toggle_game, "keys": keys_window, "clips": clips_window, "wifi": wifi_window, "bluetooth": bluetooth_window,
              "appearance": settings_window, "projects": projects, "results": project_results}
     if task == "menu" and len(args) == 1:
         print(pipe_menu())
@@ -2508,7 +2541,7 @@ def main():
     if (task not in {*tasks, *with_argument} or len(args) > with_argument.get(task, 1)
             or (task == "launch" and len(args) != 2)):
         raise SystemExit("usage: nue-workbench desktop|files [directory]|launch ID|menu|manual|run|"
-                         "settings|monitor|keys|clips|wifi|bluetooth|projects|results")
+                         "settings|monitor|game|keys|clips|wifi|bluetooth|projects|results")
     app = Gtk.Application(application_id=f"systems.nue.{task}", flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def activate(application):
