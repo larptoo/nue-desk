@@ -26,6 +26,10 @@ the installer:
   `nue%` prompt, f7 for random words and `fastfetch` showing the nue logo (`~/.zprofile` and `~/.zshrc` for zsh)
 - sets the anime background, unless you already chose one in settings
 - turns on elogind if it is installed and off
+- installs [lodis](https://github.com/larptoo/lodis), the decompiler studio, to `/opt/lodis` with `lodis` on the path
+  and a launcher entry. it is a pinned release whose sha256 is checked before it is unpacked, downloaded only
+  when the pin changes (about 75 MB). `--skip-lodis` leaves it out. if `emerge lodis-bin` already put it in
+  `/opt/lodis`, that one is left alone. lodis 0.1.0 opens its studio in your web browser
 
 `sudo ./install.sh --dry-run` shows all of that without changing anything. `sudo ./install.sh --remove` takes the
 files and the shell blocks back out. packages stay.

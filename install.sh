@@ -3,15 +3,16 @@
 # leaves the system's firewall, boot loader and network alone: only the desktop and your shell setup come across.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-mode=apply user=${SUDO_USER:-${DOAS_USER:-}} force=0 packages=1
+mode=apply user=${SUDO_USER:-${DOAS_USER:-}} force=0 packages=1 lodis=1
 usage() {
-    echo "usage: sudo ./install.sh [--dry-run | --remove] [--user NAME] [--force] [--skip-packages]"
+    echo "usage: sudo ./install.sh [--dry-run | --remove] [--user NAME] [--force] [--skip-packages] [--skip-lodis]"
     echo "  (none)           install. emerge asks once before it builds anything"
     echo "  --dry-run        show what would happen, change nothing"
     echo "  --remove         take the desktop back out. packages stay"
     echo "  --user NAME      the account that gets the desktop (default: the one that ran sudo or doas)"
     echo "  --force          replace /usr/local files this installer did not put there"
     echo "  --skip-packages  you manage the packages yourself"
+    echo "  --skip-lodis     leave out lodis, the decompiler studio (a 75 MB download)"
     exit 2
 }
 while [ $# -gt 0 ]; do
@@ -22,6 +23,7 @@ while [ $# -gt 0 ]; do
         --user) [ $# -gt 1 ] || usage; user=$2; shift ;;
         --force) force=1 ;;
         --skip-packages) packages=0 ;;
+        --skip-lodis) lodis=0 ;;
         *) usage ;;
     esac
     shift
@@ -60,6 +62,7 @@ if [ "$mode" = remove ]; then
         case $path in /usr/local/*) rm -f -- "$path" ;; esac
     done <"$manifest"
     rm -f -- "$manifest"
+    sh "$here/lodis.sh" remove || :
     for dir in /usr/local/share/nue/skel/.config/labwc /usr/local/share/nue/skel/.config/foot \
                /usr/local/share/nue/skel/.config /usr/local/share/nue/skel /usr/local/share/nue/period-icons \
                /usr/local/share/nue/bitmaps /usr/local/share/nue /usr/local/share/fonts/nue \
@@ -161,8 +164,16 @@ if [ "$mode" = apply ]; then
     fc-cache -f >/dev/null 2>&1 || :
 fi
 
+# 3. lodis, the decompiler studio: a pinned, checksummed release in /opt/lodis, downloaded only when it changes
+say '3. lodis'
+if [ "$lodis" = 0 ]; then
+    say '  skipped'
+else
+    sh "$here/lodis.sh" "$mode" || say '  lodis was not installed. the desktop is unaffected'
+fi
+
 # 3. the account's labwc and foot configs: copied only where the account has none
-say "3. desktop configs for $user"
+say "4. desktop configs for $user"
 for config in .config/labwc/rc.xml .config/labwc/menu.xml .config/foot/foot.ini; do
     if [ -e "$home/$config" ] && case " $unchanged " in *" $config "*) true ;; *) false ;; esac; then
         say "  $home/$config: updated (you had not changed it)"
@@ -195,7 +206,7 @@ if [ -f "$here/files/share/nue/wallpaper.png" ]; then
 fi
 
 # 4. the shell: the desktop opens when you sign in on tty1, and nue's prompt and fetch answer as fastfetch
-say "4. shell setup for $user"
+say "5. shell setup for $user"
 # shellcheck disable=SC2016
 start='if [ "$(tty)" = /dev/tty1 ] && [ -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && command -v desk >/dev/null; then
     desk
@@ -218,7 +229,7 @@ alias fastfetch=fetch"
 esac
 
 # 5. what desk needs at run time
-say '5. checks'
+say '6. checks'
 if [ -x /etc/init.d/elogind ]; then
     if rc-update show 2>/dev/null | grep -q '^ *elogind '; then
         say '  elogind: on'
